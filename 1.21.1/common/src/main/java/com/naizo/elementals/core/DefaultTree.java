@@ -140,6 +140,22 @@ public final class DefaultTree {
             {"Phoenix Ash", "life_power", "fire_damage", "Rekindling", "health_regen", "fire_damage"},
     };
 
+    /**
+     * Bridge values per stat: {path node, notable}. Most bridge stats use 4 and 10, which fits their scale
+     * elsewhere in the tree. Stats whose normal nodes are much smaller get values from their own scale, so a
+     * bridge is worth about one wheel minor and one wheel notable of that stat (a flat 4 and 10 Health per
+     * Second was 25 times any other regen node).
+     */
+    private static final double[] BRIDGE_DEFAULT = {4, 10};
+    private static final Map<String, double[]> BRIDGE_VALUES = Map.of(
+            "health_regen", new double[]{0.1, 0.4},
+            "armor", new double[]{1, 4},
+            "lifesteal", new double[]{1, 4});
+
+    static double[] bridgeValues(String stat) {
+        return BRIDGE_VALUES.getOrDefault(stat, BRIDGE_DEFAULT);
+    }
+
     private static final Map<String, String> STAT_ICONS = new LinkedHashMap<>();
     private static final Map<String, String> STAT_NAMES = new LinkedHashMap<>();
 
@@ -366,11 +382,13 @@ public final class DefaultTree {
     private void bridge(Content a, Content b, String key, double t, double r, double rNotable, String fromWheel, String toWheel,
                         String name, String statA, String statB) {
         String id = a.key + "-" + b.key + "." + key;
-        SkillNode left = minor(id + ".a", a.school, t + 25, r, statA, 4);
+        double[] valuesA = bridgeValues(statA);
+        double[] valuesB = bridgeValues(statB);
+        SkillNode left = minor(id + ".a", a.school, t + 25, r, statA, valuesA[0]);
         SkillNode notable = node(id + ".notable", NodeType.NOTABLE, School.NONE, t + 30, rNotable, name, STAT_ICONS.get(statA));
-        notable.stat(statA, 10).stat(statB, 10);
+        notable.stat(statA, valuesA[1]).stat(statB, valuesB[1]);
         notable.flavor = "Where " + a.school.element.toLowerCase() + " meets " + b.school.element.toLowerCase() + ".";
-        SkillNode right = minor(id + ".b", b.school, t + 35, r, statB, 4);
+        SkillNode right = minor(id + ".b", b.school, t + 35, r, statB, valuesB[0]);
         tree.link(left.id, notable.id);
         tree.link(notable.id, right.id);
         tree.link(nearest(a.key + "." + fromWheel + ".ring", left), left.id);

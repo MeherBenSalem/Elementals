@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.3
+
+- Fixed the Rekindling bridge (Verdance-Pyromancy) giving 4 and 10 Health per Second; it now gives 0.1 and 0.4
+  like the other regen nodes. Black Ice (Leech) and Glacier's Weight (Armor) are brought to their stats' scale too
+
+See [patchnotes/2.0.3.md](patchnotes/2.0.3.md).
+
 ## 2.0.2
 
 - The bundled licence file is now `LICENSE_elementals`; its old name contained `|`, which Windows and
