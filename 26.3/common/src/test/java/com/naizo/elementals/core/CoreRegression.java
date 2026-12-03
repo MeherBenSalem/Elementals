@@ -19,6 +19,7 @@ public final class CoreRegression {
         codec(tree);
         allocation(tree);
         stats(tree);
+        bridgeBalance(tree);
         progression();
         buildCodes(tree);
         profile();
@@ -158,6 +159,35 @@ public final class CoreRegression {
         check(Stat.describe("fire_damage", 12).equals("+12% Fire Damage"), "percent stat text");
         check(Stat.describe("health_regen", 0.25).equals("+0.25 Health per Second"), "decimal stat text");
         check(Stat.describe("max_health", -3).equals("-3 Max Health"), "negative stat text");
+    }
+
+    /** Bridge nodes stay on the scale of their stat (keji_ishikura: Rekindling gave 4 and 10 Health per Second). */
+    static void bridgeBalance(SkillTree tree) {
+        Map<String, Double> largestElsewhere = new java.util.HashMap<>();
+        for (SkillNode node : tree.nodes()) {
+            if (!node.id.contains("-")) {
+                node.stats.forEach((key, value) -> largestElsewhere.merge(key, value, Math::max));
+            }
+        }
+        int bridges = 0;
+        for (SkillNode node : tree.nodes()) {
+            if (!node.id.contains("-")) {
+                continue;
+            }
+            bridges++;
+            for (Map.Entry<String, Double> stat : node.stats.entrySet()) {
+                double largest = largestElsewhere.getOrDefault(stat.getKey(), 0.0);
+                // A bridge may be a little stronger than one school's node, never far beyond it.
+                check(stat.getValue() <= largest * 2, node.id + " " + stat.getKey() + " " + stat.getValue()
+                        + " stays near the largest elsewhere (" + largest + ")");
+            }
+        }
+        check(bridges == 36, "six bridges of three nodes at two radii: " + bridges);
+        SkillNode rekindling = tree.get("verd-pyro.outer.notable");
+        check(rekindling != null && rekindling.stats.get("health_regen") == 0.4 && rekindling.stats.get("fire_damage") == 10,
+                "Rekindling gives 0.4 Health per Second and 10% fire: " + (rekindling == null ? null : rekindling.stats));
+        SkillNode rekindlingPath = tree.get("verd-pyro.outer.a");
+        check(rekindlingPath != null && rekindlingPath.stats.get("health_regen") == 0.1, "Rekindling path gives 0.1 Health per Second");
     }
 
     static void progression() {
