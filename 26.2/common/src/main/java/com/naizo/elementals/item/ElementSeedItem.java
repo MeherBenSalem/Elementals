@@ -40,7 +40,7 @@ public class ElementSeedItem extends Item {
                 PowerManager.sendProfile(player);
                 PowerManager.save(player);
                 Compat.playSound(level, player.getX(), player.getY(), player.getZ(), "minecraft:block.beacon.power_select", 1f, 1.2f);
-                PowerManager.notice(player, "origin", Component.translatable("message.elementals.origin_awakened", school.displayName).getString());
+                PowerManager.noticeKey(player, "origin", "message.elementals.origin_awakened", school.labelRef());
             } else {
                 PowerManager.deny(player, "message.elementals.origin_taken");
             }
@@ -50,6 +50,6 @@ public class ElementSeedItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-        builder.accept(Component.translatable("item.elementals.seed.desc", school.displayName).withStyle(ChatFormatting.GRAY));
+        builder.accept(Component.translatable("item.elementals.seed.desc", school.label()).withStyle(ChatFormatting.GRAY));
     }
 }

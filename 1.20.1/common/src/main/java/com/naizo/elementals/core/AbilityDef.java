@@ -30,9 +30,23 @@ public final class AbilityDef {
         return this;
     }
 
+    /** The ability's name in the active language. */
+    public Tr.Ref nameRef() {
+        return new Tr.Ref("ability.elementals." + id, name);
+    }
+
+    public String displayName() {
+        return Tr.t("ability.elementals." + id, name);
+    }
+
+    /** The description template in the active language, with its {key} placeholders unfilled. */
+    public String displayDescription() {
+        return Tr.t("ability.elementals." + id + ".desc", description);
+    }
+
     /** Fills {key} placeholders with the given parameter values. */
     public String describe(Map<String, Double> params) {
-        String text = description;
+        String text = displayDescription();
         for (Map.Entry<String, Double> entry : params.entrySet()) {
             text = text.replace("{" + entry.getKey() + "}", Stat.trim(entry.getValue(), 1));
         }

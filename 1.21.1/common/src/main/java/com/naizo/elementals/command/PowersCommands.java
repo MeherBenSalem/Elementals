@@ -155,7 +155,7 @@ public final class PowersCommands {
             }
         }
         int count = changed;
-        ctx.getSource().sendSuccess(() -> Component.translatable("commands.elementals.origin", school.displayName, count), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.elementals.origin", PowerManager.args(school.labelRef(), count)), true);
         return changed;
     }
 
@@ -189,7 +189,9 @@ public final class PowersCommands {
         int earned = Progression.earnedPoints(PowerManager.CONFIG, profile, ras);
         int spent = Progression.spentPoints(PowerManager.TREE, profile);
         MutableComponent text = Component.literal("").append(Component.literal(player.getScoreboardName()).withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(" | " + (profile.origin.isEmpty() ? "No origin" : profile.originSchool().displayName)).withStyle(ChatFormatting.YELLOW));
+                .append(Component.literal(" | ").withStyle(ChatFormatting.YELLOW))
+                .append((profile.origin.isEmpty() ? Component.translatableWithFallback("commands.elementals.info.no_origin", "No origin")
+                        : Component.translatableWithFallback("school.elementals." + profile.originSchool().id, profile.originSchool().displayName)).withStyle(ChatFormatting.YELLOW));
         source.sendSuccess(() -> text, false);
         String mode = PowerManager.CONFIG.effectiveRasMode(ras);
         if (!"replace".equals(mode)) {

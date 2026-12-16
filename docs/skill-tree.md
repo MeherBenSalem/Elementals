@@ -67,6 +67,28 @@ Clients never need a copy of the tree: the server sends it on join and on reload
 Problems are written to the server log on load. A tree with no origin node, or with links to missing
 nodes, is rejected and the built-in tree is used instead.
 
+## Translating
+
+Every piece of text the mod shows comes from its lang file, `assets/elementals/lang/en_us.json`.
+To translate it, copy that file to your language's name (for example `fr_fr.json` or `ru_ru.json`),
+translate the values, and ship it in a resource pack under `assets/elementals/lang/`, or send it
+in as a pull request. Each player sees the language they picked in Minecraft, even on a server
+that runs another language. Missing keys fall back to English.
+
+| Keys | What they hold |
+| --- | --- |
+| `ability.elementals.<id>`, `ability.elementals.<id>.desc` | Ability names and descriptions. Keep the `{damage}`-style numbers |
+| `keystone.elementals.<id>`, `keystone.elementals.<id>.line<N>` | Keystone names and rule lines |
+| `stat.elementals.<id>` | Stat lines. `%s` is the signed value, such as `+12%` |
+| `school.elementals.<id>`, `school.elementals.<id>.element` | School and element names |
+| `skill_tree.elementals.text.<slug>` | Tree node names and flavor lines |
+| `gui.elementals.tree.*`, `gui.elementals.hud.*` | Skill tree screen and HUD. Keys ending in `.one` are the singular |
+
+Tree text is looked up by a slug of the English text: lower case, apostrophes dropped, everything
+else that is not a letter or digit turned into `_`. "Searing Focus" is
+`skill_tree.elementals.text.searing_focus`. In a custom tree you can also write a lang key directly
+as a node's `name` or `flavor`, and the lang file decides what each player sees.
+
 ## Build codes
 
 The **Share** button copies a code such as `RSP1-BWJpfwwAEgEBAQEBAQEEAQE`. It holds the node list

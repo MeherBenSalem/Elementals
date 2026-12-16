@@ -29,8 +29,8 @@ public class RemnantTomeItem extends PowerItem {
         consume(player, stack);
         Compat.playSound(player.level(), player.getX(), player.getY(), player.getZ(), "minecraft:item.book.page_turn", 1f, 0.8f);
         Compat.playSound(player.level(), player.getX(), player.getY(), player.getZ(), "minecraft:entity.player.levelup", 0.6f, 1.4f);
-        PowerManager.notice(player, "points", Component.translatable(PowerManager.countKey("message.elementals.tome_used", PowerManager.CONFIG.tomePoints), PowerManager.CONFIG.tomePoints,
-                PowerManager.CONFIG.tomeCap - profile.tomesUsed).getString());
+        PowerManager.noticeKey(player, "points", PowerManager.countKey("message.elementals.tome_used", PowerManager.CONFIG.tomePoints), PowerManager.CONFIG.tomePoints,
+                PowerManager.CONFIG.tomeCap - profile.tomesUsed);
         PowerManager.sendProfile(player);
         PowerManager.save(player);
         return true;

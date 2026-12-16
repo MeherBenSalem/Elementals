@@ -50,6 +50,24 @@ public final class Keystone {
         return keystone;
     }
 
+    /** The keystone's name in the active language. */
+    public Tr.Ref nameRef() {
+        return new Tr.Ref("keystone.elementals." + id, name);
+    }
+
+    public String displayName() {
+        return Tr.t("keystone.elementals." + id, name);
+    }
+
+    /** The keystone's effect lines in the active language. */
+    public List<String> displayLines() {
+        java.util.ArrayList<String> out = new java.util.ArrayList<>(lines.size());
+        for (int i = 0; i < lines.size(); i++) {
+            out.add(Tr.t("keystone.elementals." + id + ".line" + (i + 1), lines.get(i)));
+        }
+        return out;
+    }
+
     public static Keystone get(String id) {
         return id == null ? null : ALL.get(id);
     }

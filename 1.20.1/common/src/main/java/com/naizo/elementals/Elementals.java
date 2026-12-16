@@ -1,5 +1,6 @@
 package com.naizo.elementals;
 
+import com.naizo.elementals.core.Tr;
 import com.naizo.elementals.platform.ElementalsPlatform;
 import com.naizo.elementals.power.PowerManager;
 import org.slf4j.Logger;
@@ -17,6 +18,8 @@ public final class Elementals {
 
     public static void init(ElementalsPlatform platform) {
         PLATFORM = platform;
+        Tr.install(key -> net.minecraft.locale.Language.getInstance().has(key)
+                ? net.minecraft.locale.Language.getInstance().getOrDefault(key) : null);
         PowerManager.loadConfig();
     }
 }

@@ -7,6 +7,7 @@ import com.naizo.elementals.core.PowersConfig;
 import com.naizo.elementals.core.Progression;
 import com.naizo.elementals.core.SkillTree;
 import com.naizo.elementals.core.StatSheet;
+import com.naizo.elementals.core.Tr;
 import com.naizo.elementals.core.TreeCodec;
 import com.naizo.elementals.net.Net;
 
@@ -69,7 +70,7 @@ public final class ClientPowers {
                 maxEssence = message.get("m").getAsDouble();
             }
             case Net.NOTICE -> {
-                NOTICES.addLast(new Notice(message.get("kind").getAsString(), message.get("text").getAsString(), System.currentTimeMillis()));
+                NOTICES.addLast(new Notice(message.get("kind").getAsString(), noticeText(message), System.currentTimeMillis()));
                 while (NOTICES.size() > 4) {
                     NOTICES.removeFirst();
                 }
@@ -77,6 +78,24 @@ public final class ClientPowers {
             default -> {
             }
         }
+    }
+
+    /** A notice in the player's language when the server sent its key, else the server's English text. */
+    private static String noticeText(JsonObject message) {
+        String text = message.get("text").getAsString();
+        String translated = message.has("key") ? Tr.lookup(message.get("key").getAsString()) : null;
+        if (translated == null) {
+            return text;
+        }
+        com.google.gson.JsonArray list = message.has("args") ? message.getAsJsonArray("args") : new com.google.gson.JsonArray();
+        Object[] args = new Object[list.size()];
+        for (int i = 0; i < args.length; i++) {
+            com.google.gson.JsonElement arg = list.get(i);
+            args[i] = arg.isJsonObject()
+                    ? new Tr.Ref(arg.getAsJsonObject().get("key").getAsString(), arg.getAsJsonObject().get("fallback").getAsString()).resolve()
+                    : arg.getAsString();
+        }
+        return Tr.format(translated, args);
     }
 
     private static void readProfile(JsonObject json) {

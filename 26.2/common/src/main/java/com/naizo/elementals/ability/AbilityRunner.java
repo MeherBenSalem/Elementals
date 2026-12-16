@@ -87,7 +87,7 @@ public final class AbilityRunner {
             return false;
         }
         if (!PowerManager.CONFIG.enabled(id)) {
-            Compat.overlay(player, Component.translatable("message.elementals.disabled", def.name).withStyle(ChatFormatting.RED));
+            Compat.overlay(player, Component.translatable("message.elementals.disabled", PowerManager.args(def.nameRef())).withStyle(ChatFormatting.RED));
             return false;
         }
         PowerProfile profile = PowerManager.profile(player);
@@ -99,7 +99,7 @@ public final class AbilityRunner {
         }
         long ready = profile.cooldownReady(id);
         if (ready > time) {
-            Compat.overlay(player, Component.translatable("message.elementals.cooldown", def.name, String.format(java.util.Locale.ROOT, "%.1f", (ready - time) / 20.0)).withStyle(ChatFormatting.GRAY));
+            Compat.overlay(player, Component.translatable("message.elementals.cooldown", PowerManager.args(def.nameRef(), String.format(java.util.Locale.ROOT, "%.1f", (ready - time) / 20.0))).withStyle(ChatFormatting.GRAY));
             return false;
         }
         boolean conduit = sheet.has(Keystone.CONDUIT) && (profile.castCount + 1) % 4 == 0;
@@ -113,7 +113,7 @@ public final class AbilityRunner {
                     return false;
                 }
             } else if (profile.essence < cost) {
-                Compat.overlay(player, Component.translatable("message.elementals.no_essence", def.name).withStyle(ChatFormatting.AQUA));
+                Compat.overlay(player, Component.translatable("message.elementals.no_essence", PowerManager.args(def.nameRef())).withStyle(ChatFormatting.AQUA));
                 return false;
             }
         }

@@ -18,6 +18,7 @@ import com.naizo.elementals.core.School;
 import com.naizo.elementals.core.SkillNode;
 import com.naizo.elementals.core.SkillTree;
 import com.naizo.elementals.core.StatSheet;
+import com.naizo.elementals.core.Tr;
 import com.naizo.elementals.core.TreeCodec;
 import com.naizo.elementals.data.ElementalPlayerData;
 import com.naizo.elementals.integration.RasBridge;
@@ -265,7 +266,7 @@ public final class PowerManager {
             int gained = (level - profile.rasLevelCredited) * CONFIG.pointsPerRasLevel;
             profile.rasLevelCredited = level;
             if (gained > 0) {
-                notice(player, "points", Component.translatable(countKey("message.elementals.ras_points", gained), gained, level).getString());
+                noticeKey(player, "points", countKey("message.elementals.ras_points", gained), gained, level);
             }
             changed = true;
         }
@@ -305,7 +306,7 @@ public final class PowerManager {
         int gained = Progression.addXp(CONFIG, profile, amount);
         if (gained > 0) {
             Compat.playSound(player.level(), player.getX(), player.getY(), player.getZ(), "minecraft:entity.player.levelup", 0.8f, 1.2f);
-            notice(player, "level", Component.translatable(countKey("message.elementals.level_up", gained * CONFIG.pointsPerLevel), profile.level, gained * CONFIG.pointsPerLevel).getString());
+            noticeKey(player, "level", countKey("message.elementals.level_up", gained * CONFIG.pointsPerLevel), profile.level, gained * CONFIG.pointsPerLevel);
         }
         sendProfile(player);
     }
@@ -325,7 +326,7 @@ public final class PowerManager {
             profile.allocated.clear();
         }
         if (!before.equals(profile.allocated)) {
-            notice(player, "warning", Component.translatable("message.elementals.tree_changed").getString());
+            noticeKey(player, "warning", "message.elementals.tree_changed");
         }
         fixSlots(profile);
         updateOrigin(profile);
@@ -445,11 +446,11 @@ public final class PowerManager {
         for (String id : added) {
             SkillNode node = TREE.get(id);
             if (node.requiredRasLevel > 0 && RasBridge.isLoaded() && profile.rasLevel < node.requiredRasLevel) {
-                deny(player, "message.elementals.requires_ras_level", node.name, node.requiredRasLevel);
+                deny(player, "message.elementals.requires_ras_level", node.nameRef(), node.requiredRasLevel);
                 return;
             }
             if (node.requiredPowerLevel > level) {
-                deny(player, "message.elementals.requires_level", node.name, node.requiredPowerLevel);
+                deny(player, "message.elementals.requires_level", node.nameRef(), node.requiredPowerLevel);
                 return;
             }
         }
@@ -477,7 +478,7 @@ public final class PowerManager {
         if (!added.isEmpty()) {
             Compat.playSound(player.level(), player.getX(), player.getY(), player.getZ(), "minecraft:block.amethyst_block.chime", 1f, 0.8f);
         }
-        notice(player, "commit", Component.translatable("message.elementals.committed", added.size(), removed.size()).getString());
+        noticeKey(player, "commit", "message.elementals.committed", added.size(), removed.size());
     }
 
     /** Refunds every node. Charges the configured XP levels unless free is set. */
@@ -507,7 +508,7 @@ public final class PowerManager {
         sendProfile(player);
         save(player);
         Compat.playSound(player.level(), player.getX(), player.getY(), player.getZ(), "minecraft:block.respawn_anchor.deplete", 1f, 1f);
-        notice(player, "reset", Component.translatable("message.elementals.reset_done").getString());
+        noticeKey(player, "reset", "message.elementals.reset_done");
         return true;
     }
 
@@ -629,9 +630,43 @@ public final class PowerManager {
         Elementals.PLATFORM.sendToPlayer(player, Net.write(message));
     }
 
+    /**
+     * Sends a notice the client shows in its own language: the lang key and its arguments travel with
+     * the English text, which older clients and missing keys fall back to. {@link Tr.Ref} arguments
+     * (ability, keystone, school and node names) are translated on the client too.
+     */
+    public static void noticeKey(ServerPlayer player, String kind, String key, Object... args) {
+        JsonObject message = Net.message(Net.NOTICE);
+        message.addProperty("kind", kind);
+        message.addProperty("text", Tr.t(key, key, Tr.resolve(args)));
+        message.addProperty("key", key);
+        JsonArray list = new JsonArray();
+        for (Object arg : args) {
+            if (arg instanceof Tr.Ref ref) {
+                JsonObject entry = new JsonObject();
+                entry.addProperty("key", ref.key());
+                entry.addProperty("fallback", ref.fallback());
+                list.add(entry);
+            } else {
+                list.add(String.valueOf(arg));
+            }
+        }
+        message.add("args", list);
+        Elementals.PLATFORM.sendToPlayer(player, Net.write(message));
+    }
+
+    /** Message arguments for a translatable component: names become translatable with their English fallback. */
+    public static Object[] args(Object... args) {
+        Object[] out = new Object[args.length];
+        for (int i = 0; i < args.length; i++) {
+            out[i] = args[i] instanceof Tr.Ref ref ? Component.translatableWithFallback(ref.key(), ref.fallback()) : args[i];
+        }
+        return out;
+    }
+
     public static void deny(ServerPlayer player, String key, Object... args) {
-        Compat.overlay(player, Component.translatable(key, args).withStyle(ChatFormatting.RED));
-        notice(player, "error", Component.translatable(key, args).getString());
+        Compat.overlay(player, Component.translatable(key, args(args)).withStyle(ChatFormatting.RED));
+        noticeKey(player, "error", key, args);
     }
 
     public static JsonArray idArray(Iterable<String> ids) {

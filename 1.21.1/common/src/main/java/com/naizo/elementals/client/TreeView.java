@@ -12,6 +12,7 @@ import com.naizo.elementals.core.SkillNode;
 import com.naizo.elementals.core.SkillTree;
 import com.naizo.elementals.core.Stat;
 import com.naizo.elementals.core.StatSheet;
+import com.naizo.elementals.core.Tr;
 import com.naizo.elementals.net.Net;
 
 import java.util.ArrayDeque;
@@ -77,8 +78,8 @@ public final class TreeView {
     private int changeCounter;
     private String hovered;
     private List<String> hoverPath = List.of();
-    private final TextField search = new TextField(40, "Search nodes  (Ctrl+F)");
-    private final TextField code = new TextField(400, "Paste a build code");
+    private final TextField search = new TextField(40, tr("search_hint", "Search nodes  (Ctrl+F)"));
+    private final TextField code = new TextField(400, tr("code_hint", "Paste a build code"));
     private final List<String> matches = new ArrayList<>();
     private String lastQuery = "";
     private int matchIndex = -1;
@@ -271,19 +272,29 @@ public final class TreeView {
 
     // ------------------------------------------------------------------ actions
 
+    /** Tree screen text in the active language; keys live under gui.elementals.tree in en_us.json. */
+    private static String tr(String key, String fallback, Object... args) {
+        return Tr.t("gui.elementals.tree." + key, fallback, args);
+    }
+
+    /** Like {@link #tr} but picks {@code key + ".one"} when the count is 1. */
+    private static String trn(String key, int count, String one, String many, Object... args) {
+        return count == 1 ? tr(key + ".one", one, args) : tr(key, many, args);
+    }
+
     private void allocate(SkillNode node) {
         SkillTree tree = tree();
         Set<String> current = effective();
         List<String> path = tree.pathTo(current, node.id);
         if (path.isEmpty()) {
-            say("That node can't be reached.", REFUND);
+            say(tr("unreachable_node", "That node can't be reached."), REFUND);
             return;
         }
         int cost = tree.cost(path);
         if (cost > availableAfter()) {
             plan.addAll(path);
             changed();
-            say("Not enough points (" + cost + " needed). Added to your plan instead.", PLAN);
+            say(tr("not_enough_points", "Not enough points (%s needed). Added to your plan instead.", cost), PLAN);
             return;
         }
         for (String id : path) {
@@ -295,7 +306,7 @@ public final class TreeView {
         }
         changed();
         host.click();
-        say("Staged " + path.size() + (path.size() == 1 ? " node" : " nodes") + ". Press Apply to confirm.", PENDING);
+        say(trn("staged", path.size(), "Staged %s node. Press Apply to confirm.", "Staged %s nodes. Press Apply to confirm.", path.size()), PENDING);
     }
 
     private void unstage(SkillNode node) {
@@ -317,7 +328,7 @@ public final class TreeView {
         if (refunds.remove(node.id)) {
             if (!tree().isValidAllocation(effectiveRaw())) {
                 refunds.add(node.id);
-                say("Refund it last: other nodes depend on it.", REFUND);
+                say(tr("refund_last", "Refund it last: other nodes depend on it."), REFUND);
                 return;
             }
             changed();
@@ -326,13 +337,13 @@ public final class TreeView {
         }
         Set<String> current = new LinkedHashSet<>(effective());
         if (!tree().canRemove(current, node.id)) {
-            say("Other nodes depend on this one. Refund the outer nodes first.", REFUND);
+            say(tr("refund_outer_first", "Other nodes depend on this one. Refund the outer nodes first."), REFUND);
             return;
         }
         refunds.add(node.id);
         changed();
         host.click();
-        say("Refund staged. Costs " + ClientPowers.config.refundCostLevels + " XP level(s) per node.", REFUND);
+        say(tr("refund_staged", "Refund staged. Costs %s XP level(s) per node.", ClientPowers.config.refundCostLevels), REFUND);
     }
 
     private Set<String> effectiveRaw() {
@@ -353,7 +364,7 @@ public final class TreeView {
         refunds.clear();
         changed();
         host.click();
-        say("Build sent to the server.", GOLD);
+        say(tr("build_sent", "Build sent to the server."), GOLD);
     }
 
     private static com.google.gson.JsonArray ids(Set<String> set) {
@@ -367,7 +378,7 @@ public final class TreeView {
         refunds.clear();
         changed();
         host.click();
-        say("Changes discarded.", DIM);
+        say(tr("changes_discarded", "Changes discarded."), DIM);
     }
 
     private void applyPlan() {
@@ -394,14 +405,15 @@ public final class TreeView {
             }
         }
         host.click();
-        say(added == 0 ? "No planned node can be afforded yet." : "Staged " + added + " planned nodes.", added == 0 ? DIM : PENDING);
+        say(added == 0 ? tr("plan_unaffordable", "No planned node can be afforded yet.")
+                : trn("plan_staged", added, "Staged %s planned node.", "Staged %s planned nodes.", added), added == 0 ? DIM : PENDING);
     }
 
     private void resetTree() {
         long now = System.currentTimeMillis();
         if (now - resetArmedAt > 3000) {
             resetArmedAt = now;
-            say("Click Reset again to refund everything for " + ClientPowers.config.fullResetCostLevels + " XP levels.", REFUND);
+            say(tr("reset_confirm", "Click Reset again to refund everything for %s XP levels.", ClientPowers.config.fullResetCostLevels), REFUND);
             return;
         }
         resetArmedAt = 0;
@@ -429,7 +441,8 @@ public final class TreeView {
                 }
             }
             changed();
-            say((decoded.sameTree() ? "" : "This code was made for a different tree. ") + "Imported " + plan.size() + " nodes as a plan.",
+            say((decoded.sameTree() ? "" : tr("code_other_tree", "This code was made for a different tree.") + " ")
+                    + trn("imported", plan.size(), "Imported %s node as a plan.", "Imported %s nodes as a plan.", plan.size()),
                     decoded.sameTree() ? PLAN : REFUND);
             code.text = "";
             code.focused = false;
@@ -457,8 +470,11 @@ public final class TreeView {
     }
 
     private static boolean matchesQuery(SkillNode node, String query) {
-        if (node.name.toLowerCase(Locale.ROOT).contains(query) || node.type.id().contains(query) || node.school.id.contains(query)
-                || node.school.element.toLowerCase(Locale.ROOT).contains(query)) {
+        if (node.name.toLowerCase(Locale.ROOT).contains(query) || node.displayName().toLowerCase(Locale.ROOT).contains(query)
+                || node.type.id().contains(query) || node.school.id.contains(query)
+                || node.school.element.toLowerCase(Locale.ROOT).contains(query)
+                || node.school.label().toLowerCase(Locale.ROOT).contains(query)
+                || node.school.elementLabel().toLowerCase(Locale.ROOT).contains(query)) {
             return true;
         }
         for (String line : node.statLines()) {
@@ -467,11 +483,13 @@ public final class TreeView {
             }
         }
         AbilityDef ability = AbilityCatalog.get(node.ability);
-        if (ability != null && (ability.name.toLowerCase(Locale.ROOT).contains(query) || ability.description.toLowerCase(Locale.ROOT).contains(query))) {
+        if (ability != null && (ability.name.toLowerCase(Locale.ROOT).contains(query) || ability.displayName().toLowerCase(Locale.ROOT).contains(query)
+                || ability.displayDescription().toLowerCase(Locale.ROOT).contains(query))) {
             return true;
         }
         Keystone keystone = Keystone.get(node.keystone);
-        return keystone != null && String.join(" ", keystone.lines).toLowerCase(Locale.ROOT).contains(query);
+        return keystone != null && (keystone.displayName().toLowerCase(Locale.ROOT).contains(query)
+                || String.join(" ", keystone.displayLines()).toLowerCase(Locale.ROOT).contains(query));
     }
 
     private void nextMatch() {
@@ -553,7 +571,7 @@ public final class TreeView {
                             plan.add(id);
                         }
                         changed();
-                        say("Planned " + path.size() + " nodes (" + tree().cost(path) + " points).", PLAN);
+                        say(tr("planned", "Planned %s nodes (%s points).", path.size(), tree().cost(path)), PLAN);
                     }
                 } else if (state == State.PENDING) {
                     unstage(node);
@@ -633,7 +651,7 @@ public final class TreeView {
             }
             if (hasChanges() && !discardArmed) {
                 discardArmed = true;
-                say("You have staged changes. Press Esc again to discard them, or Enter to apply.", REFUND);
+                say(tr("discard_confirm", "You have staged changes. Press Esc again to discard them, or Enter to apply."), REFUND);
                 return true;
             }
             host.close();
@@ -669,7 +687,7 @@ public final class TreeView {
                     SkillNode node = tree().get(hovered);
                     if (node != null && node.ability != null && ClientPowers.sheet.abilities.contains(node.ability)) {
                         assign(key - KEY_1, node.ability);
-                        say(AbilityCatalog.get(node.ability).name + " set to slot " + (key - KEY_1 + 1) + ".", GOLD);
+                        say(tr("slot_set", "%s set to slot %s.", AbilityCatalog.get(node.ability).displayName(), key - KEY_1 + 1), GOLD);
                     }
                 }
                 return false;
@@ -702,8 +720,8 @@ public final class TreeView {
         updateSearch();
         drawBackground(c, millis);
         if (tree() == null) {
-            c.centered("Waiting for the server to send the skill tree...", w / 2f, h / 2f, 1, TEXT, true);
-            c.centered("Remnants | Skills and Powers must be installed on the server.", w / 2f, h / 2f + 14, 1, DIM, true);
+            c.centered(tr("waiting", "Waiting for the server to send the skill tree..."), w / 2f, h / 2f, 1, TEXT, true);
+            c.centered(tr("needs_server", "Remnants | Skills and Powers must be installed on the server."), w / 2f, h / 2f + 14, 1, DIM, true);
             return;
         }
         computeBounds();
@@ -851,14 +869,14 @@ public final class TreeView {
         c.texture("ring", sx(0) - inner / 2, sy(0) - inner / 2, inner, inner, Canvas.alpha(GOLD, 0.22f));
         if (zoom > 0.25) {
             float scale = (float) Math.max(0.8, Math.min(2.4, zoom * 2.6));
-            c.centered("REMNANTS", sx(0), sy(0) - 6 * scale, scale, Canvas.alpha(GOLD, 0.8f), true);
+            c.centered(tr("title", "REMNANTS"), sx(0), sy(0) - 6 * scale, scale, Canvas.alpha(GOLD, 0.8f), true);
         }
         for (School school : School.playable()) {
             double a = Math.toRadians(school.angle());
             float x = sx(Math.sin(a) * 1060);
             float y = sy(-Math.cos(a) * 1060);
             float scale = (float) Math.max(1, Math.min(3, zoom * 3.2));
-            c.centered(school.displayName.toUpperCase(Locale.ROOT), x, y - 4 * scale, scale, Canvas.alpha(school.color, 0.85f), true);
+            c.centered(school.label().toUpperCase(Locale.ROOT), x, y - 4 * scale, scale, Canvas.alpha(school.color, 0.85f), true);
         }
     }
 
@@ -999,31 +1017,33 @@ public final class TreeView {
         float searchX = w - sw - 8;
         int available = availableAfter();
         int staged = pending.isEmpty() ? 0 : tree().cost(pending);
-        String points = available + (available == 1 ? " SKILL POINT" : " SKILL POINTS");
+        String points = trn("points", available, "%s SKILL POINT", "%s SKILL POINTS", available);
         float pointsW = c.textWidth(points) * 1.25f;
-        float titleEnd = 8 + c.textWidth("REMNANTS") * 1.2f;
-        c.text("REMNANTS", 8, 5, 1.2f, Canvas.alpha(GOLD, 1), true);
-        String subtitle = "SKILLS AND POWERS";
+        String title = tr("title", "REMNANTS");
+        float titleEnd = 8 + c.textWidth(title) * 1.2f;
+        c.text(title, 8, 5, 1.2f, Canvas.alpha(GOLD, 1), true);
+        String subtitle = tr("subtitle", "SKILLS AND POWERS");
         if (titleEnd + 6 + c.textWidth(subtitle) * 0.85f + 8 < w / 2f - pointsW / 2) {
             c.text(subtitle, titleEnd + 6, 7, 0.85f, 0xFFC9C2AE, true);
             titleEnd += 6 + c.textWidth(subtitle) * 0.85f;
         }
         School origin = ClientPowers.profile.originSchool();
         String originText = origin == School.NONE
-                ? (compact ? "Pick an origin: click a glowing start" : "Choose an origin: click any glowing start node")
-                : "Origin: " + origin.displayName;
+                ? (compact ? tr("pick_origin_short", "Pick an origin: click a glowing start") : tr("pick_origin", "Choose an origin: click any glowing start node"))
+                : tr("origin", "Origin: %s", origin.label());
         c.text(originText, 8, 18, 0.75f, origin == School.NONE ? Canvas.alpha(GOLD, 0.9f) : Canvas.alpha(origin.color, 1), false);
         int color = available > 0 ? Canvas.alpha(GOLD, 1) : 0xFFB8B2A2;
         c.centered(points, fitCenter(w / 2f, pointsW, titleEnd + 8, searchX - 8), 5, 1.25f, color, true);
         boolean changes = staged > 0 || !refunds.isEmpty();
         String[] hints = changes
                 ? new String[]{
-                        (staged > 0 ? staged + " staged" : "") + (staged > 0 && !refunds.isEmpty() ? " | " : "") + (!refunds.isEmpty() ? refunds.size() + " to refund" : "") + "  -  Enter to apply",
-                        "Enter to apply"}
+                        (staged > 0 ? tr("hint_staged", "%s staged", staged) : "") + (staged > 0 && !refunds.isEmpty() ? " | " : "")
+                                + (!refunds.isEmpty() ? tr("hint_to_refund", "%s to refund", refunds.size()) : "") + "  -  " + tr("hint_enter", "Enter to apply"),
+                        tr("hint_enter", "Enter to apply")}
                 : new String[]{
-                        "Click: allocate path   Right-click: refund   Shift-click: plan   Scroll: zoom",
-                        "Click: allocate   Right-click: refund   Shift: plan",
-                        "Right-click: refund"};
+                        tr("hint_long", "Click: allocate path   Right-click: refund   Shift-click: plan   Scroll: zoom"),
+                        tr("hint_medium", "Click: allocate   Right-click: refund   Shift: plan"),
+                        tr("hint_short", "Right-click: refund")};
         float hintMin = 8 + c.textWidth(originText) * 0.75f + 10;
         for (String hint : hints) {
             float hw = c.textWidth(hint) * 0.7f;
@@ -1038,7 +1058,7 @@ public final class TreeView {
             code.focused = false;
         }, null));
         if (!matches.isEmpty() || !search.text.isEmpty()) {
-            String count = matches.isEmpty() ? "no match" : (matchIndex + 1) + "/" + matches.size() + "  Enter: next";
+            String count = matches.isEmpty() ? tr("no_match", "no match") : tr("match_count", "%s/%s  Enter: next", matchIndex + 1, matches.size());
             c.text(count, w - 8 - c.textWidth(count) * 0.6f, 25.5f, 0.6f, matches.isEmpty() ? 0xFFFF8070 : DIM, false);
         }
     }
@@ -1054,21 +1074,22 @@ public final class TreeView {
         float y = h - 40;
         c.panel(x - 2, y - 4, x + panelW - 2, h - 6, 0x663A3F55);
         if (ClientPowers.replaceMode()) {
-            c.text("RPG Level " + profile.rasLevel, x + 2, y, 1, Canvas.alpha(GOLD, 1), true);
-            c.text(compact ? "Points from RPG Player Skills" : "Skill points from Remnants | RPG Player Skills", x + 2, y + 12, 0.6f, DIM, false);
+            c.text(tr("rpg_level", "RPG Level %s", profile.rasLevel), x + 2, y, 1, Canvas.alpha(GOLD, 1), true);
+            c.text(compact ? tr("rpg_points_short", "Points from RPG Player Skills") : tr("rpg_points", "Skill points from Remnants | RPG Player Skills"), x + 2, y + 12, 0.6f, DIM, false);
         } else {
-            c.text("Power Level " + profile.level, x + 2, y, 1, Canvas.alpha(GOLD, 1), true);
+            c.text(tr("power_level", "Power Level %s", profile.level), x + 2, y, 1, Canvas.alpha(GOLD, 1), true);
             double need = com.naizo.elementals.core.Progression.xpToNext(ClientPowers.config, profile.level);
             float bar = panelW - 12;
             float fill = profile.level >= ClientPowers.config.maxLevel ? bar : (float) (bar * Math.min(1, profile.xp / need));
             c.fill(x + 2, y + 13, x + 2 + bar, y + 16, 0xFF1A1D2C);
             c.fill(x + 2, y + 13, x + 2 + fill, y + 16, Canvas.alpha(GOLD, 0.95f));
-            String xp = profile.level >= ClientPowers.config.maxLevel ? "MAX" : Math.round(profile.xp) + " / " + Math.round(need) + " XP";
+            String xp = profile.level >= ClientPowers.config.maxLevel ? tr("max_level", "MAX") : tr("xp", "%s / %s XP", Math.round(profile.xp), Math.round(need));
             c.text(xp, x + 2, y + 19, 0.6f, DIM, false);
         }
         double ras = ClientPowers.rasBonus();
         if (ClientPowers.rasLoaded && ras > 0) {
-            c.text("+" + Stat.trim(ras, 1) + (compact ? "% ability dmg (RPG level)" : "% ability damage from RPG level"), x + 2, y + 26, 0.6f, Canvas.alpha(PENDING, 1), false);
+            c.text(compact ? tr("rpg_bonus_short", "+%s%% ability dmg (RPG level)", Stat.trim(ras, 1)) : tr("rpg_bonus", "+%s%% ability damage from RPG level", Stat.trim(ras, 1)),
+                    x + 2, y + 26, 0.6f, Canvas.alpha(PENDING, 1), false);
         }
     }
 
@@ -1080,7 +1101,8 @@ public final class TreeView {
         float total = loadoutWidth();
         float x0 = loadX;
         float y0 = loadY;
-        c.text("ABILITIES", x0 + total / 2f - c.textWidth("ABILITIES") * 0.35f, y0 - 10, 0.7f, Canvas.alpha(GOLD, 0.8f), false);
+        String abilitiesTitle = tr("abilities_title", "ABILITIES");
+        c.text(abilitiesTitle, x0 + total / 2f - c.textWidth(abilitiesTitle) * 0.35f, y0 - 10, 0.7f, Canvas.alpha(GOLD, 0.8f), false);
         for (int i = 0; i < slots; i++) {
             float x = x0 + i * (size + gap);
             String ability = profile.slots[i];
@@ -1104,7 +1126,7 @@ public final class TreeView {
             float py = Math.max(44, y0 - ps - 24);
             c.raise();
             c.panel(px, py - 12, px + width, py + ps + 6, Canvas.alpha(GOLD, 0.7f));
-            c.text(unlocked.isEmpty() ? "No abilities unlocked yet" : "Choose an ability for slot " + (pickerSlot + 1), px + 4, py - 9, 0.7f, TEXT, false);
+            c.text(unlocked.isEmpty() ? tr("no_abilities", "No abilities unlocked yet") : tr("choose_ability", "Choose an ability for slot %s", pickerSlot + 1), px + 4, py - 9, 0.7f, TEXT, false);
             for (int i = 0; i < unlocked.size(); i++) {
                 AbilityDef def = AbilityCatalog.get(unlocked.get(i));
                 float x = px + 4 + i * (ps + 3);
@@ -1117,7 +1139,7 @@ public final class TreeView {
                 buttons.add(new Button(x, py, x + ps, py + ps, () -> {
                     assign(slot, id);
                     pickerSlot = -1;
-                }, def.name));
+                }, def.displayName()));
             }
         }
     }
@@ -1139,23 +1161,23 @@ public final class TreeView {
         float x = buttonsX();
         float y = h - 8 - bh;
         boolean changes = hasChanges();
-        button(c, x, y, x + bw, y + bh, "Apply", PENDING, changes, this::apply, "Confirm every staged change (Enter)", mouseX, mouseY);
-        button(c, x, y - step, x + bw, y - step + bh, "Undo", 0xC9C2AE, changes, this::cancel, "Discard staged changes", mouseX, mouseY);
-        button(c, x, y - step * 2, x + bw, y - step * 2 + bh, statsOpen ? "Hide Stats" : "Stats", STAT & 0xFFFFFF, true, () -> statsOpen = !statsOpen, "Totals of every allocated node (S)", mouseX, mouseY);
-        button(c, x, y - step * 3, x + bw, y - step * 3 + bh, "Share", PLAN, true, () -> shareOpen = !shareOpen, "Build codes and saved builds", mouseX, mouseY);
-        button(c, x, y - step * 4, x + bw, y - step * 4 + bh, "Center", 0xC9C2AE, true, () -> {
+        button(c, x, y, x + bw, y + bh, tr("apply", "Apply"), PENDING, changes, this::apply, tr("apply_tip", "Confirm every staged change (Enter)"), mouseX, mouseY);
+        button(c, x, y - step, x + bw, y - step + bh, tr("undo", "Undo"), 0xC9C2AE, changes, this::cancel, tr("undo_tip", "Discard staged changes"), mouseX, mouseY);
+        button(c, x, y - step * 2, x + bw, y - step * 2 + bh, statsOpen ? tr("hide_stats", "Hide Stats") : tr("stats", "Stats"), STAT & 0xFFFFFF, true, () -> statsOpen = !statsOpen, tr("stats_tip", "Totals of every allocated node (S)"), mouseX, mouseY);
+        button(c, x, y - step * 3, x + bw, y - step * 3 + bh, tr("share", "Share"), PLAN, true, () -> shareOpen = !shareOpen, tr("share_tip", "Build codes and saved builds"), mouseX, mouseY);
+        button(c, x, y - step * 4, x + bw, y - step * 4 + bh, tr("center", "Center"), 0xC9C2AE, true, () -> {
             centerOnBuild();
             flyX = null;
-        }, "Center on your build (H)", mouseX, mouseY);
-        button(c, x, y - step * 5, x + bw, y - step * 5 + bh, "Reset Tree", REFUND, !ClientPowers.profile.allocated.isEmpty(), this::resetTree,
-                "Refund every node for " + ClientPowers.config.fullResetCostLevels + " XP levels", mouseX, mouseY);
+        }, tr("center_tip", "Center on your build (H)"), mouseX, mouseY);
+        button(c, x, y - step * 5, x + bw, y - step * 5 + bh, tr("reset", "Reset Tree"), REFUND, !ClientPowers.profile.allocated.isEmpty(), this::resetTree,
+                tr("reset_tip", "Refund every node for %s XP levels", ClientPowers.config.fullResetCostLevels), mouseX, mouseY);
         if (!plan.isEmpty()) {
-            button(c, x - bw - 6, y, x - 6, y + bh, "Use Plan", PLAN, true, this::applyPlan, "Stage as much of your plan as you can afford", mouseX, mouseY);
-            button(c, x - bw - 6, y - step, x - 6, y - step + bh, "Clear Plan", 0xC9C2AE, true, () -> {
+            button(c, x - bw - 6, y, x - 6, y + bh, tr("use_plan", "Use Plan"), PLAN, true, this::applyPlan, tr("use_plan_tip", "Stage as much of your plan as you can afford"), mouseX, mouseY);
+            button(c, x - bw - 6, y - step, x - 6, y - step + bh, tr("clear_plan", "Clear Plan"), 0xC9C2AE, true, () -> {
                 plan.clear();
                 changed();
-            }, "Remove every planned node", mouseX, mouseY);
-            c.text(plan.size() + " planned (" + tree().cost(plan) + " pts)", x - bw - 6, y - step * 2 + 6, 0.7f, Canvas.alpha(PLAN, 1), false);
+            }, tr("clear_plan_tip", "Remove every planned node"), mouseX, mouseY);
+            c.text(tr("planned_count", "%s planned (%s pts)", plan.size(), tree().cost(plan)), x - bw - 6, y - step * 2 + 6, 0.7f, Canvas.alpha(PLAN, 1), false);
         }
     }
 
@@ -1223,12 +1245,12 @@ public final class TreeView {
         float x1 = rect[2];
         float y1 = rect[3];
         c.panel(x0, y0, x1, y1, Canvas.alpha(STAT, 0.6f));
-        c.text("BUILD SUMMARY", x0 + 6, y0 + 5, 0.9f, Canvas.alpha(GOLD, 1), true);
+        c.text(tr("summary_title", "BUILD SUMMARY"), x0 + 6, y0 + 5, 0.9f, Canvas.alpha(GOLD, 1), true);
         StatSheet now = ClientPowers.sheet;
         effective();
         StatSheet after = effectiveSheet;
         List<Line> lines = new ArrayList<>();
-        lines.add(new Line(effective().size() + " nodes   " + after.abilities.size() + " abilities   " + after.keystones.size() + " keystones", DIM, 0.7f));
+        lines.add(new Line(tr("summary_counts", "%s nodes   %s abilities   %s keystones", effective().size(), after.abilities.size(), after.keystones.size()), DIM, 0.7f));
         Set<String> keys = new LinkedHashSet<>(now.totals.keySet());
         keys.addAll(after.totals.keySet());
         List<String> ordered = new ArrayList<>();
@@ -1255,14 +1277,14 @@ public final class TreeView {
             lines.add(new Line("", TEXT, 0.5f));
             for (String id : after.keystones) {
                 Keystone keystone = Keystone.get(id);
-                lines.add(new Line(keystone.name, Canvas.alpha(GOLD, 1), 0.8f));
+                lines.add(new Line(keystone.displayName(), Canvas.alpha(GOLD, 1), 0.8f));
             }
         }
         lines.add(new Line("", TEXT, 0.5f));
-        lines.add(new Line("Max Essence " + Stat.trim(after.maxEssence(ClientPowers.config.baseMaxEssence), 0)
-                + "   Regen " + Stat.trim(after.essenceRegenPerSecond(ClientPowers.config.baseEssenceRegen), 1) + "/s", 0xFF7FD8FF, 0.75f));
-        lines.add(new Line("Cooldowns x" + Stat.trim(after.cooldownMultiplier(ClientPowers.config.maxCooldownReduction), 2)
-                + "   Crit " + Stat.trim(after.critChance() * 100, 1) + "% x" + Stat.trim(after.critMultiplier(), 2), 0xFF7FD8FF, 0.75f));
+        lines.add(new Line(tr("summary_essence", "Max Essence %s   Regen %s/s", Stat.trim(after.maxEssence(ClientPowers.config.baseMaxEssence), 0),
+                Stat.trim(after.essenceRegenPerSecond(ClientPowers.config.baseEssenceRegen), 1)), 0xFF7FD8FF, 0.75f));
+        lines.add(new Line(tr("summary_combat", "Cooldowns x%s   Crit %s%% x%s", Stat.trim(after.cooldownMultiplier(ClientPowers.config.maxCooldownReduction), 2),
+                Stat.trim(after.critChance() * 100, 1), Stat.trim(after.critMultiplier(), 2)), 0xFF7FD8FF, 0.75f));
         float content = 0;
         for (Line line : lines) {
             content += c.wrap(line.text(), (int) ((x1 - x0 - 14) / line.scale())).size() * (10 * line.scale() + 1);
@@ -1295,33 +1317,33 @@ public final class TreeView {
         float x1 = x0 + pw;
         float y1 = y0 + 116;
         c.panel(x0, y0, x1, y1, Canvas.alpha(PLAN, 0.9f));
-        c.text("SHARE YOUR BUILD", x0 + 8, y0 + 6, 0.9f, Canvas.alpha(PLAN, 1), true);
+        c.text(tr("share_title", "SHARE YOUR BUILD"), x0 + 8, y0 + 6, 0.9f, Canvas.alpha(PLAN, 1), true);
         String current = BuildCode.encode(tree(), effective());
         c.text(current.length() > 42 ? current.substring(0, 40) + "..." : current, x0 + 8, y0 + 22, 0.75f, TEXT, false);
         int mx = (int) lastX, my = (int) lastY;
-        button(c, x0 + 8, y0 + 34, x0 + 120, y0 + 50, "Copy build code", PLAN, true, () -> {
+        button(c, x0 + 8, y0 + 34, x0 + 120, y0 + 50, tr("copy_code", "Copy build code"), PLAN, true, () -> {
             host.setClipboard(current);
-            say("Build code copied to the clipboard.", PLAN);
+            say(tr("code_copied", "Build code copied to the clipboard."), PLAN);
         }, null, mx, my);
-        button(c, x0 + 126, y0 + 34, x1 - 8, y0 + 50, "Copy plan as code", PLAN, !plan.isEmpty(), () -> {
+        button(c, x0 + 126, y0 + 34, x1 - 8, y0 + 50, tr("copy_plan", "Copy plan as code"), PLAN, !plan.isEmpty(), () -> {
             Set<String> all = new LinkedHashSet<>(effective());
             all.addAll(plan);
             host.setClipboard(BuildCode.encode(tree(), all));
-            say("Build and plan copied as one code.", PLAN);
+            say(tr("plan_copied", "Build and plan copied as one code."), PLAN);
         }, null, mx, my);
         code.draw(c, x0 + 8, y0 + 58, x1 - 8, y0 + 74, millis, PLAN);
         buttons.add(new Button(x0 + 8, y0 + 58, x1 - 8, y0 + 74, () -> {
             code.focused = true;
             search.focused = false;
         }, null));
-        button(c, x0 + 8, y0 + 80, x0 + 120, y0 + 96, "Import as plan", PLAN, true, () -> {
+        button(c, x0 + 8, y0 + 80, x0 + 120, y0 + 96, tr("import", "Import as plan"), PLAN, true, () -> {
             if (code.text.isEmpty()) {
                 code.text = host.clipboard() == null ? "" : host.clipboard().trim();
             }
             importCode();
-        }, "Imported nodes become a plan: nothing is spent", mx, my);
-        button(c, x0 + 126, y0 + 80, x1 - 8, y0 + 96, "Close", 0xC9C2AE, true, () -> shareOpen = false, null, mx, my);
-        c.text("Imports never spend points. Use Plan stages what you can afford.", x0 + 8, y0 + 102, 0.6f, DIM, false);
+        }, tr("import_tip", "Imported nodes become a plan: nothing is spent"), mx, my);
+        button(c, x0 + 126, y0 + 80, x1 - 8, y0 + 96, tr("close", "Close"), 0xC9C2AE, true, () -> shareOpen = false, null, mx, my);
+        c.text(tr("share_note", "Imports never spend points. Use Plan stages what you can afford."), x0 + 8, y0 + 102, 0.6f, DIM, false);
     }
 
     private void drawStatus(Canvas c, long millis) {
@@ -1352,21 +1374,23 @@ public final class TreeView {
     private void drawNodeTooltip(Canvas c, SkillNode node, int mouseX, int mouseY) {
         List<Line> lines = new ArrayList<>();
         int schoolColor = node.school == School.NONE ? 0xD8CFB8 : node.school.color;
-        lines.add(new Line(node.name, Canvas.alpha(node.type == NodeType.KEYSTONE ? 0xFFE7A0 : schoolColor, 1), 1.15f));
+        lines.add(new Line(node.displayName(), Canvas.alpha(node.type == NodeType.KEYSTONE ? 0xFFE7A0 : schoolColor, 1), 1.15f));
         String kind = switch (node.type) {
-            case START -> "Origin";
-            case NOTABLE -> "Notable";
-            case KEYSTONE -> "Keystone";
-            case ABILITY -> AbilityCatalog.get(node.ability) != null && AbilityCatalog.get(node.ability).ultimate ? "Ultimate Ability" : "Ability";
-            default -> "Passive";
+            case START -> tr("kind.origin", "Origin");
+            case NOTABLE -> tr("kind.notable", "Notable");
+            case KEYSTONE -> tr("kind.keystone", "Keystone");
+            case ABILITY -> AbilityCatalog.get(node.ability) != null && AbilityCatalog.get(node.ability).ultimate
+                    ? tr("kind.ultimate", "Ultimate Ability") : tr("kind.ability", "Ability");
+            default -> tr("kind.passive", "Passive");
         };
-        lines.add(new Line(kind + (node.school == School.NONE ? "" : "  -  " + node.school.displayName) + (node.cost != 1 ? "  -  " + node.cost + " points" : ""), DIM, 0.75f));
+        lines.add(new Line(kind + (node.school == School.NONE ? "" : "  -  " + node.school.label())
+                + (node.cost != 1 ? "  -  " + tr("node_cost", "%s points", node.cost) : ""), DIM, 0.75f));
         for (String stat : node.statLines()) {
             lines.add(new Line(stat, STAT, 0.9f));
         }
         Keystone keystone = Keystone.get(node.keystone);
         if (keystone != null) {
-            for (String text : keystone.lines) {
+            for (String text : keystone.displayLines()) {
                 lines.add(new Line(text, 0xFFFFE08A, 0.9f));
             }
         }
@@ -1378,38 +1402,42 @@ public final class TreeView {
             double multiplier = sheet.damageMultiplier(ability.school, ClientPowers.rasBonus());
             List<String> numbers = new ArrayList<>();
             if (params.containsKey("damage")) {
-                numbers.add("Damage " + Stat.trim(params.get("damage") * multiplier, 1));
+                numbers.add(tr("damage", "Damage %s", Stat.trim(params.get("damage") * multiplier, 1)));
             }
             if (params.containsKey("heal")) {
-                numbers.add("Heal " + Stat.trim(params.get("heal") * sheet.healMultiplier(), 1));
+                numbers.add(tr("heal", "Heal %s", Stat.trim(params.get("heal") * sheet.healMultiplier(), 1)));
             }
-            numbers.add("Cooldown " + Stat.trim(params.getOrDefault("cooldown", 0.0) * sheet.cooldownMultiplier(ClientPowers.config.maxCooldownReduction), 1) + "s");
-            numbers.add("Cost " + Stat.trim(params.getOrDefault("cost", 0.0), 0) + (sheet.has(Keystone.BLOOD_PACT) ? " (as Health /10)" : " Essence"));
+            numbers.add(tr("cooldown", "Cooldown %ss", Stat.trim(params.getOrDefault("cooldown", 0.0) * sheet.cooldownMultiplier(ClientPowers.config.maxCooldownReduction), 1)));
+            String costValue = Stat.trim(params.getOrDefault("cost", 0.0), 0);
+            numbers.add(sheet.has(Keystone.BLOOD_PACT) ? tr("cost_health", "Cost %s (as Health /10)", costValue) : tr("cost", "Cost %s Essence", costValue));
             lines.add(new Line(String.join("   ", numbers), 0xFF7FD8FF, 0.8f));
             if (!ClientPowers.config.enabled(ability.id)) {
-                lines.add(new Line("Disabled on this server", REFUND | 0xFF000000, 0.8f));
+                lines.add(new Line(tr("disabled", "Disabled on this server"), REFUND | 0xFF000000, 0.8f));
             }
         }
         if (node.requiredRasLevel > 0) {
             boolean met = !ClientPowers.rasLoaded || ClientPowers.profile.rasLevel >= node.requiredRasLevel;
-            lines.add(new Line("Requires RPG Level " + node.requiredRasLevel, met ? DIM : 0xFFFF6A5A, 0.8f));
+            lines.add(new Line(tr("requires_rpg_level", "Requires RPG Level %s", node.requiredRasLevel), met ? DIM : 0xFFFF6A5A, 0.8f));
         }
         if (node.requiredPowerLevel > 0) {
             int level = ClientPowers.replaceMode() ? ClientPowers.profile.rasLevel : ClientPowers.profile.level;
-            lines.add(new Line("Requires level " + node.requiredPowerLevel, level >= node.requiredPowerLevel ? DIM : 0xFFFF6A5A, 0.8f));
+            lines.add(new Line(tr("requires_level", "Requires level %s", node.requiredPowerLevel), level >= node.requiredPowerLevel ? DIM : 0xFFFF6A5A, 0.8f));
         }
         if (node.flavor != null && !node.flavor.isEmpty()) {
-            lines.add(new Line(node.flavor, 0xFF8F8670, 0.75f));
+            lines.add(new Line(node.displayFlavor(), 0xFF8F8670, 0.75f));
         }
         State state = state(node);
         String hint = switch (state) {
-            case ALLOCATED -> ability != null ? "Allocated. Press 1-" + PowerProfile.SLOTS + " to put it on a slot. Right-click to refund." : "Allocated. Right-click to refund.";
-            case PENDING -> "Staged. Click again to unstage.";
-            case REFUND -> "Marked for refund. Click to keep it.";
+            case ALLOCATED -> ability != null ? tr("state.allocated_ability", "Allocated. Press 1-%s to put it on a slot. Right-click to refund.", PowerProfile.SLOTS)
+                    : tr("state.allocated", "Allocated. Right-click to refund.");
+            case PENDING -> tr("state.pending", "Staged. Click again to unstage.");
+            case REFUND -> tr("state.refund", "Marked for refund. Click to keep it.");
             case PLANNED, AVAILABLE, LOCKED -> {
                 int cost = tree().cost(hoverPath);
-                yield hoverPath.isEmpty() ? "Unreachable" : "Click: allocate " + hoverPath.size() + (hoverPath.size() == 1 ? " node" : " nodes") + " (" + cost + (cost == 1 ? " point" : " points") + ")"
-                        + (cost > availableAfter() ? " - not enough points" : "");
+                yield hoverPath.isEmpty() ? tr("state.unreachable", "Unreachable")
+                        : trn("state.allocate", hoverPath.size(), "Click: allocate %s node", "Click: allocate %s nodes", hoverPath.size())
+                        + " " + trn("state.cost", cost, "(%s point)", "(%s points)", cost)
+                        + (cost > availableAfter() ? " - " + tr("state.not_enough", "not enough points") : "");
             }
         };
         lines.add(new Line(hint, state == State.PENDING ? Canvas.alpha(PENDING, 1) : state == State.REFUND ? Canvas.alpha(REFUND, 1) : 0xFFB5AF9E, 0.75f));

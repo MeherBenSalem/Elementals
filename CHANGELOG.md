@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- All skill tree text can now be translated: ability, keystone, stat and school names, node names
+  and flavor lines, the tree screen, the HUD and the messages the server sends. Each player sees
+  their own Minecraft language. See [Translating](docs/skill-tree.md#translating)
+
 ## 2.0.3
 
 - Fixed the Rekindling bridge (Verdance-Pyromancy) giving 4 and 10 Health per Second; it now gives 0.1 and 0.4

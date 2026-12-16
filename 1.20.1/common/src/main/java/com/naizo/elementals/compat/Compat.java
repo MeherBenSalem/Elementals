@@ -148,7 +148,7 @@ public final class Compat {
     public static Component copyable(String text, String value) {
         return Component.literal(text).withStyle(style -> style
                 .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.COPY_TO_CLIPBOARD, value))
-                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Click to copy")))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.copy.click")))
                 .withColor(net.minecraft.ChatFormatting.AQUA)
                 .withUnderlined(true));
     }

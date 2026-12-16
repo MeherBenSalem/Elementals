@@ -152,7 +152,7 @@ public final class Compat {
     public static Component copyable(String text, String value) {
         return Component.literal(text).withStyle(style -> style
                 .withClickEvent(new ClickEvent.CopyToClipboard(value))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to copy")))
+                .withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.copy.click")))
                 .withColor(ChatFormatting.AQUA)
                 .withUnderlined(true));
     }

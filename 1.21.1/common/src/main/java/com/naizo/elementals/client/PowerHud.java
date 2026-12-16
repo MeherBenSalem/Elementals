@@ -97,7 +97,9 @@ public final class PowerHud {
         int available = ClientPowers.available();
         if (available > 0) {
             float pulse = 0.6f + 0.4f * (float) Math.sin(System.currentTimeMillis() / 250.0);
-            String text = "+" + available + " skill point" + (available == 1 ? "" : "s") + "  [" + treeKey + "]";
+            String text = available == 1
+                    ? com.naizo.elementals.core.Tr.t("gui.elementals.hud.points.one", "+%s skill point  [%s]", available, treeKey)
+                    : com.naizo.elementals.core.Tr.t("gui.elementals.hud.points", "+%s skill points  [%s]", available, treeKey);
             c.text(text, barX, barY - 13, 0.65f, Canvas.alpha(GOLD, pulse), true);
         }
         drawNotices(c, w);

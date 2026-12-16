@@ -82,8 +82,13 @@ public final class Stat {
         return Collections.unmodifiableMap(ALL);
     }
 
+    /** The stat line template in the active language, with %s where the signed value goes. */
+    public String displayFormat() {
+        return Tr.t("stat.elementals." + key, format);
+    }
+
     public String describe(double value) {
-        return String.format(format, signed(value, kind));
+        return Tr.format(displayFormat(), signed(value, kind));
     }
 
     public static String describe(String key, double value) {

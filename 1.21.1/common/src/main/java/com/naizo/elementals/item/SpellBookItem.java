@@ -37,7 +37,7 @@ public class SpellBookItem extends PowerItem {
     @Override
     protected void tooltip(List<Component> lines) {
         AbilityDef def = AbilityCatalog.get(ability);
-        lines.add(Component.literal(def.name).withStyle(ChatFormatting.GOLD));
+        lines.add(Component.literal(def.displayName()).withStyle(ChatFormatting.GOLD));
         lines.add(Component.literal(def.describe(PowerManager.CONFIG.params(ability))).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("item.elementals.spell_book.requires", requiredLevel.getAsInt()).withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.translatable("item.elementals.spell_book.cost", Stat.trim(PowerManager.CONFIG.param(ability, "cost"), 1),

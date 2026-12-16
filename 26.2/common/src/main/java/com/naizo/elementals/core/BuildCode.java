@@ -42,16 +42,16 @@ public final class BuildCode {
     public static Decoded decode(SkillTree tree, String code) {
         String trimmed = code == null ? "" : code.trim();
         if (!trimmed.startsWith(PREFIX)) {
-            throw new IllegalArgumentException("Not a Remnants build code");
+            throw new IllegalArgumentException(Tr.t("gui.elementals.code.invalid", "Not a Remnants build code"));
         }
         byte[] bytes;
         try {
             bytes = Base64.getUrlDecoder().decode(trimmed.substring(PREFIX.length()));
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("The build code is damaged");
+            throw new IllegalArgumentException(Tr.t("gui.elementals.code.damaged", "The build code is damaged"));
         }
         if (bytes.length < 5) {
-            throw new IllegalArgumentException("The build code is too short");
+            throw new IllegalArgumentException(Tr.t("gui.elementals.code.short", "The build code is too short"));
         }
         long hash = 0;
         for (int i = 0; i < 4; i++) {
@@ -84,7 +84,7 @@ public final class BuildCode {
         int shift = 0;
         while (true) {
             if (position[0] >= bytes.length) {
-                throw new IllegalArgumentException("The build code is damaged");
+                throw new IllegalArgumentException(Tr.t("gui.elementals.code.damaged", "The build code is damaged"));
             }
             int b = bytes[position[0]++];
             value |= (b & 0x7F) << shift;
@@ -93,7 +93,7 @@ public final class BuildCode {
             }
             shift += 7;
             if (shift > 28) {
-                throw new IllegalArgumentException("The build code is damaged");
+                throw new IllegalArgumentException(Tr.t("gui.elementals.code.damaged", "The build code is damaged"));
             }
         }
     }

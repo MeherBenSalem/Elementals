@@ -53,6 +53,48 @@ public final class SkillNode {
         return type == NodeType.START;
     }
 
+    /**
+     * The node's name in the active language. Ability and keystone nodes that keep their built-in
+     * name use the ability's or keystone's translation; other names are looked up as tree text.
+     */
+    public String displayName() {
+        if (type == NodeType.ABILITY && ability != null) {
+            AbilityDef def = AbilityCatalog.get(ability);
+            if (def != null && def.name.equals(name)) {
+                return def.displayName();
+            }
+        }
+        if (type == NodeType.KEYSTONE && keystone != null) {
+            Keystone rule = Keystone.get(keystone);
+            if (rule != null && rule.name.equals(name)) {
+                return rule.displayName();
+            }
+        }
+        return Tr.treeText(name);
+    }
+
+    /** The node's name as a reference the receiving side translates (for server messages). */
+    public Tr.Ref nameRef() {
+        if (type == NodeType.ABILITY && ability != null) {
+            AbilityDef def = AbilityCatalog.get(ability);
+            if (def != null && def.name.equals(name)) {
+                return def.nameRef();
+            }
+        }
+        if (type == NodeType.KEYSTONE && keystone != null) {
+            Keystone rule = Keystone.get(keystone);
+            if (rule != null && rule.name.equals(name)) {
+                return rule.nameRef();
+            }
+        }
+        return new Tr.Ref(Tr.treeTextKey(name), name);
+    }
+
+    /** The node's flavor text in the active language. */
+    public String displayFlavor() {
+        return Tr.treeText(flavor);
+    }
+
     /** Lines shown in a tooltip for the node's stats. */
     public List<String> statLines() {
         List<String> lines = new ArrayList<>();

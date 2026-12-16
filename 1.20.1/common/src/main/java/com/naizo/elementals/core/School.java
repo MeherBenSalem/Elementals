@@ -28,6 +28,20 @@ public enum School {
         this.damageStat = damageStat;
     }
 
+    public Tr.Ref labelRef() {
+        return new Tr.Ref("school.elementals." + id, displayName);
+    }
+
+    /** The school's name in the active language. */
+    public String label() {
+        return Tr.t("school.elementals." + id, displayName);
+    }
+
+    /** The school's element in the active language. */
+    public String elementLabel() {
+        return Tr.t("school.elementals." + id + ".element", element);
+    }
+
     /** Angle of the school's sector in degrees, clockwise from straight up. */
     public double angle() {
         return ordinal() * 60.0;
