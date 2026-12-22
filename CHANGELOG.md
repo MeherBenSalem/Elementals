@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
 
 - All skill tree text can now be translated: ability, keystone, stat and school names, node names
   and flavor lines, the tree screen, the HUD and the messages the server sends. Each player sees
   their own Minecraft language. See [Translating](docs/skill-tree.md#translating)
+
+See [patchnotes/2.1.0.md](patchnotes/2.1.0.md).
 
 ## 2.0.3
 
