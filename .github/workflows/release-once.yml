@@ -1,0 +1,72 @@
+# One planned CurseForge release: Skills and Powers 2.2.0 on 23 December 2026 (Africa/Tunis).
+#
+# 2.1.0 went out on 22 December, and Maher's rule is one release of a mod per day, so 2.2.0 waits for the next day.
+# This job starts Publish (publish.yml) once, and only when all of this holds:
+#   - it is 23 December 2026 in Tunis,
+#   - VERSION is 2.2.0 and everything that goes into the jars is the same as in the tested commit,
+#   - CI passed on the tested commit.
+# Publish then runs its own same-day guard twice, builds all 8 jars and uploads them. If it already ran that day, by
+# hand or by tag, the guard refuses a second release.
+#
+# To call it off: disable this workflow in the Actions tab, or delete this file. Run it by hand to see whether the
+# conditions hold; a manual run never publishes. Delete the file after the release.
+
+name: Planned release 2.2.0
+
+on:
+  schedule:
+    - cron: "37 7 23 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: planned-release
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: "2.2.0"
+      RELEASE_DAY: "2026-12-23"
+      TESTED: "495ccf28f39ebef04eecc369ca7c42c1f6092e54"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the version, the tested commit and its CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(tr -d '[:space:]' < VERSION)" = "$VERSION" || { echo "::error::VERSION is no longer $VERSION"; exit 1; }
+          git merge-base --is-ancestor "$TESTED" HEAD || { echo "::error::The tested commit is not on main"; exit 1; }
+          if ! git diff --quiet "$TESTED" HEAD -- 1.20.1 1.21.1 26.2 26.3 build.gradle settings.gradle gradle.properties gradle gradlew VERSION \
+              releases scripts "patchnotes/$VERSION.md" .github/workflows/publish.yml; then
+            git diff --stat "$TESTED" HEAD -- 1.20.1 1.21.1 26.2 26.3 build.gradle settings.gradle gradle.properties gradle gradlew VERSION \
+              releases scripts "patchnotes/$VERSION.md" .github/workflows/publish.yml
+            echo "::error::Main has changes that were not in the tested commit; test and release by hand"
+            exit 1
+          fi
+          ok="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TESTED&status=success" --jq .total_count)"
+          test "$ok" -ge 1 || { echo "::error::CI has not passed on $TESTED"; exit 1; }
+          echo "Version, tested commit and CI are fine."
+      - name: Start Publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          today="$(TZ=Africa/Tunis date +%F)"
+          if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            echo "Manual run: conditions checked, nothing published."
+            exit 0
+          fi
+          if [ "$today" != "$RELEASE_DAY" ]; then
+            echo "::notice::Today is $today, not $RELEASE_DAY. Nothing to do."
+            exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/dispatches" \
+            -f ref=main -f "inputs[version]=$VERSION" -f "inputs[dry_run]=false"
+          echo "Publish $VERSION started."
