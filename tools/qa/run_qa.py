@@ -42,7 +42,9 @@ def prepare(server: Path, client: Path):
     # Forge 47 dev servers crash advertising themselves to LAN (the pinger class is client-only in dev).
     (server / 'defaultconfigs').mkdir(exist_ok=True)
     (server / 'defaultconfigs' / 'forge-server.toml').write_text('[server]\n\tadvertiseDedicatedServerToLan = false\n')
+    # Without a data version the game reads the keys as pre-1.13 numbers and drops them. 3465 is 1.20.1.
     (client / 'options.txt').write_text('\n'.join([
+        'version:3465',
         'onboardAccessibility:false', 'skipMultiplayerWarning:true', 'joinedFirstServer:true', 'tutorialStep:none', 'pauseOnLostFocus:false',
         'guiScale:3', 'key_key.elementals.cast_5:key.keyboard.y', '']))
     # A 2.1.0 save: one seed eaten, 60 bonus points in all, four slots, no origin flag.
@@ -96,7 +98,8 @@ def main():
             check('server starts', False, server_log.read_text(errors='replace')[-1500:])
             return
         started.append(start(workspace, loader, 'runClient', client_log, [f'-PclientArgs=--username {PLAYER} --quickPlayMultiplayer localhost']))
-        if not wait_log(server_log, f'{PLAYER} joined', 1500, started[1]):
+        if not wait_log(server_log, f'{PLAYER} joined', 720, started[1]):
+            shot(Session(os.environ.get('DISPLAY', ':1')), logs, 'client-did-not-join')
             check('client joins', False, client_log.read_text(errors='replace')[-1500:])
             return
         check('server starts and the client joins', True)
@@ -110,20 +113,22 @@ def main():
                 pass
         for name in ('server', 'client'):
             text = (logs / f'{name}.log').read_text(errors='replace') if (logs / f'{name}.log').exists() else ''
-            bad = [line for line in text.splitlines() if 'elementals' in line.lower() and ('ERROR' in line or 'Exception' in line)]
+            bad = [line for line in text.splitlines() if ('com.naizo' in line or 'Remnants Skills' in line)
+                   and any(w in line for w in ('ERROR', 'WARN', 'Exception', '\tat '))]
             check(f'no mod errors in the {name} log', not bad, bad[:5])
         print(f'{len(FAILURES)} failure(s): {FAILURES}', flush=True)
+
+
+def shot(s, logs, name):
+    path = s.shot(logs / f'{name}.png')
+    small = subprocess.run(['convert', str(path), '-trim', '+repage', '-resize', '1280x>', '-quality', '55', 'jpg:-'], capture_output=True).stdout
+    print(f'BEGIN SHOT {name}\n{base64.encodebytes(small).decode()}END SHOT', flush=True)
 
 
 def play(s, save, general, logs):
     def profile():
         s.cmd(f'powers points add {PLAYER} 0')  # Every admin command saves the player file.
         return json.loads(save.read_text())
-
-    def shot(name):
-        path = s.shot(logs / f'{name}.png')
-        small = subprocess.run(['convert', str(path), '-trim', '+repage', '-resize', '1280x>', '-quality', '55', 'jpg:-'], capture_output=True).stdout
-        print(f'BEGIN SHOT {name}\n{base64.encodebytes(small).decode()}END SHOT', flush=True)
 
     def eat(item, done):
         s.cmd(f'item replace entity {PLAYER} weapon.mainhand with elementals:{item} 8')
@@ -135,9 +140,11 @@ def play(s, save, general, logs):
                 return True
         return False
 
-    s.cmd('fill -3 119 -3 3 119 3 minecraft:stone', 'fill -3 120 -3 3 124 3 minecraft:air')
+    s.cmd('forceload add 0 0 15 15')
+    s.wait(4)
+    s.cmd('fill 0 119 0 15 119 15 minecraft:stone', 'fill 0 120 0 15 126 15 minecraft:air')
     s.cmd('time set 6000', 'effect clear ' + PLAYER)
-    s.tp(0.5, 120, 0.5, 0, 0)
+    s.tp(8.5, 120, 2.5, 0, 0)
     s.wait(3)
     p = profile()
     check('a 2.1.0 save keeps its points and node', p['bonus_points'] == 60 and p['allocated'] == ['pyro.start'], p)
@@ -165,10 +172,10 @@ def play(s, save, general, logs):
     check('the slot 5 key casts slot 5', q['cast_count'] == before + 1 and 'ember_shield' in q['cooldowns'], q)
     s.key('r')
     s.wait(1)
-    shot('hud-six-slots')
+    shot(s, logs, 'hud-six-slots')
     s.key('i')
     s.wait(2)
-    shot('tree-six-slots')
+    shot(s, logs, 'tree-six-slots')
     s.key('Escape')
     s.wait(1)
 
@@ -191,7 +198,7 @@ def play(s, save, general, logs):
     s.cmd(f'powers grant {PLAYER} "tide.ability.glacial_prison"', f'powers grant {PLAYER} "tide.ability.tidal_surge"')
     check('eight abilities fill eight slots', all(profile()['slots']), profile()['slots'])
     s.wait(1)
-    shot('hud-eight-slots')
+    shot(s, logs, 'hud-eight-slots')
 
 
 if __name__ == '__main__':
