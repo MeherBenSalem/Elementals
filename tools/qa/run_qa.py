@@ -125,6 +125,20 @@ def shot(s, logs, name):
     print(f'BEGIN SHOT {name}\n{base64.encodebytes(small).decode()}END SHOT', flush=True)
 
 
+def focus_other(s, tried):
+    """NeoForge 26.3 has more than one window by that name; give the keyboard to the next one not tried yet."""
+    run = lambda *a: subprocess.run(['xdotool', *a], env=s.env, capture_output=True, text=True).stdout
+    under = [line[7:] for line in run('getmouselocation', '--shell').splitlines() if line.startswith('WINDOW=')]
+    every = under + run('search', '--onlyvisible', '--name', '').split()
+    for w in every:
+        print('window', w, repr(run('getwindowname', w).strip()), run('getwindowgeometry', w).replace('\n', ' '), flush=True)
+    for w in every:
+        if w not in tried:
+            s.window = lambda: w
+            return tried + [w]
+    return tried
+
+
 def play(s, save, general, logs):
     def profile():
         s.cmd(f'powers points add {PLAYER} 0')  # Every admin command saves the player file.
@@ -168,13 +182,13 @@ def play(s, save, general, logs):
     def hotbar():
         return s.cmd(f'data get entity {PLAYER} SelectedItemSlot').strip()[-1:]
 
-    for _ in range(5):
+    tried = []
+    for _ in range(8):
         s.key('4')
         s.wait(0.6)
         if hotbar() == '3':
             break
-        s.click(1)  # Clicking the window gives it the keyboard.
-        s.wait(0.6)
+        tried = focus_other(s, tried)
     check('the window takes vanilla keys', hotbar() == '3', hotbar())
 
     s.cmd(f'powers cooldowns {PLAYER}')
