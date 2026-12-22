@@ -24,6 +24,10 @@ loom {
     runs {
         client {
             client()
+            // Optional: -PclientArgs="--username Dev --quickPlayMultiplayer localhost" for scripted test runs.
+            if (project.hasProperty('clientArgs')) {
+                programArgs project.property('clientArgs').split(' ')
+            }
             setConfigName("Fabric Client")
             ideConfigGenerated(true)
             runDir("run")

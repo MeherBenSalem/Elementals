@@ -1,0 +1,71 @@
+# Game QA for Remnants | Skills and Powers. Run by hand from the Actions tab; it never publishes anything.
+# For each target: a dev server and a real client on a virtual display, then tools/qa/run_qa.py plays through the
+# seeds, an old save, the ability slots and their keys. Screenshots are in the job's artifact.
+
+name: Game QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Targets to run, e.g. 26.3-neoforge 1.20.1-forge (empty = all 8)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: ${{ matrix.workspace }}-${{ matrix.loader }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { workspace: "1.20.1", loader: forge, java: "21" }
+          - { workspace: "1.20.1", loader: fabric, java: "21" }
+          - { workspace: "1.21.1", loader: neoforge, java: "21" }
+          - { workspace: "1.21.1", loader: fabric, java: "21" }
+          - { workspace: "26.2", loader: neoforge, java: "25" }
+          - { workspace: "26.2", loader: fabric, java: "25" }
+          - { workspace: "26.3", loader: neoforge, java: "25" }
+          - { workspace: "26.3", loader: fabric, java: "25" }
+    env:
+      WANTED: ${{ inputs.targets == '' || contains(format(' {0} ', inputs.targets), format(' {0}-{1} ', matrix.workspace, matrix.loader)) }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.WANTED == 'true'
+      - uses: actions/setup-java@v4
+        if: env.WANTED == 'true'
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.WANTED == 'true'
+      - name: Virtual display
+        if: env.WANTED == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb xdotool imagemagick libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0 libopenal1 libxkbcommon0 libxcursor1 libxi6 libxrandr2
+          nohup Xvfb :1 -screen 0 1920x1080x24 +extension GLX > /tmp/xvfb.log 2>&1 &
+      - name: Play
+        if: env.WANTED == 'true'
+        env:
+          QA_LOGS: ${{ github.workspace }}/qa-logs
+          DISPLAY: ":1"
+        run: |
+          chmod +x "${{ matrix.workspace }}/gradlew"
+          java_home_var="JAVA_HOME_${{ matrix.java }}_X64"
+          export QA_JAVA_HOME="${!java_home_var}"
+          python3 tools/qa/run_qa.py "${{ matrix.workspace }}" "${{ matrix.loader }}"
+      - uses: actions/upload-artifact@v4
+        if: always() && env.WANTED == 'true'
+        with:
+          name: game-qa-${{ matrix.workspace }}-${{ matrix.loader }}
+          path: qa-logs/
+          if-no-files-found: ignore
