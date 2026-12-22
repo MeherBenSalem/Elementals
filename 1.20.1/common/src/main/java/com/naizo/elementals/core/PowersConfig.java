@@ -41,6 +41,8 @@ public final class PowersConfig {
     public boolean abilitiesHurtTamed = false;
     public double maxCooldownReduction = 50;
     public int globalCooldownTicks = 6;
+    /** Cast slots each player can use, 1 to PowerProfile.MAX_SLOTS. */
+    public int abilitySlots = 6;
     // tree
     public boolean useCustomTree = false;
     // items
@@ -61,6 +63,10 @@ public final class PowersConfig {
             abilityEnabled.put(def.id, true);
             abilityParams.put(def.id, new LinkedHashMap<>(def.defaults));
         }
+    }
+
+    private static int clampSlots(int slots) {
+        return Math.max(1, Math.min(PowerProfile.MAX_SLOTS, slots));
     }
 
     public String effectiveRasMode(boolean rasActive) {
@@ -140,6 +146,11 @@ public final class PowersConfig {
         abilitiesHurtTamed = cs.b("abilities_hurt_tamed_animals", abilitiesHurtTamed);
         maxCooldownReduction = cs.d("max_cooldown_reduction_percent", maxCooldownReduction);
         globalCooldownTicks = cs.i("global_cooldown_ticks", globalCooldownTicks);
+        int slots = cs.i("ability_slots", abilitySlots);
+        abilitySlots = clampSlots(slots);
+        if (abilitySlots != slots) {
+            warn.accept("ability_slots must be 1 to " + PowerProfile.MAX_SLOTS + "; using " + abilitySlots + " instead of " + slots);
+        }
         Section ts = new Section(s.section("tree"));
         ts.help("_help", "Set use_custom_tree to true to load skill_tree.json instead of the built-in tree. skill_tree.default.json is rewritten on every start for reference.");
         useCustomTree = ts.b("use_custom_tree", useCustomTree);
@@ -242,6 +253,7 @@ public final class PowersConfig {
         o.addProperty("base_max_essence", baseMaxEssence);
         o.addProperty("base_essence_regen", baseEssenceRegen);
         o.addProperty("max_cdr", maxCooldownReduction);
+        o.addProperty("ability_slots", abilitySlots);
         JsonObject abilities = new JsonObject();
         for (Map.Entry<String, Map<String, Double>> entry : abilityParams.entrySet()) {
             JsonObject params = new JsonObject();
@@ -269,6 +281,7 @@ public final class PowersConfig {
         config.baseMaxEssence = s.d("base_max_essence", config.baseMaxEssence);
         config.baseEssenceRegen = s.d("base_essence_regen", config.baseEssenceRegen);
         config.maxCooldownReduction = s.d("max_cdr", config.maxCooldownReduction);
+        config.abilitySlots = clampSlots(s.i("ability_slots", PowerProfile.LEGACY_SLOTS));
         if (o.has("abilities")) {
             for (Map.Entry<String, JsonElement> entry : o.getAsJsonObject("abilities").entrySet()) {
                 Map<String, Double> params = config.abilityParams.computeIfAbsent(entry.getKey(), k -> new LinkedHashMap<>());

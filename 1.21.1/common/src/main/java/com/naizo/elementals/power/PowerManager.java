@@ -347,20 +347,14 @@ public final class PowerManager {
         Elementals.LOGGER.info("Migrated {}'s Elementals 1.x element ({}) to the skill tree", player.getScoreboardName(), school.displayName);
     }
 
-    /** Gives the start node of a school for free when nothing is allocated yet. */
+    /** Gives the start node of a school when nothing is allocated yet; free only the first time. */
     public static boolean grantOrigin(PowerProfile profile, School school) {
-        if (!profile.allocated.isEmpty()) {
-            return false;
-        }
-        for (SkillNode start : TREE.starts()) {
-            if (start.school == school) {
-                profile.allocated.add(start.id);
-                profile.bonusPoints += Math.max(0, start.cost);
-                profile.origin = school.id;
-                return true;
-            }
-        }
-        return false;
+        return Progression.grantOrigin(CONFIG, TREE, profile, school, RasBridge.isLoaded());
+    }
+
+    /** Tells a player why a seed did nothing. */
+    public static void denySeed(ServerPlayer player) {
+        deny(player, profile(player).allocated.isEmpty() ? "message.elementals.not_enough_points" : "message.elementals.origin_taken");
     }
 
     private static void updateOrigin(PowerProfile profile) {
@@ -384,22 +378,7 @@ public final class PowerManager {
     }
 
     private static void fixSlots(PowerProfile profile) {
-        StatSheet sheet = StatSheet.of(TREE, profile.allocated);
-        for (int i = 0; i < PowerProfile.SLOTS; i++) {
-            if (!profile.slots[i].isEmpty() && !sheet.abilities.contains(profile.slots[i])) {
-                profile.slots[i] = "";
-            }
-        }
-        for (String ability : sheet.abilities) {
-            if (profile.slotOf(ability) < 0) {
-                for (int i = 0; i < PowerProfile.SLOTS; i++) {
-                    if (profile.slots[i].isEmpty()) {
-                        profile.slots[i] = ability;
-                        break;
-                    }
-                }
-            }
-        }
+        profile.fixSlots(StatSheet.of(TREE, profile.allocated).abilities, CONFIG.abilitySlots);
     }
 
     /** Applies a staged allocation sent by the client. Everything is checked before anything changes. */
@@ -514,7 +493,7 @@ public final class PowerManager {
 
     public static void setSlot(ServerPlayer player, int slot, String ability) {
         PowerProfile profile = profile(player);
-        if (slot < 0 || slot >= PowerProfile.SLOTS) {
+        if (slot < 0 || slot >= CONFIG.abilitySlots) {
             return;
         }
         if (ability.isEmpty()) {

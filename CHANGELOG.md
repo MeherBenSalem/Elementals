@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0
+
+- Six ability slots instead of four, and servers can set 1 to 8 with `combat.ability_slots`. Slots 5 and up
+  start without a key; set one under Controls
+- Fixed endless skill points from eating a Fire or Water Seed, refunding the origin and eating another. The
+  origin is free once; players keep every point and node they have
+
+See [patchnotes/2.2.0.md](patchnotes/2.2.0.md).
+
 ## 2.1.0
 
 - All skill tree text can now be translated: ability, keystone, stat and school names, node names

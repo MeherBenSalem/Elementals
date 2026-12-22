@@ -21,7 +21,7 @@ requires the other.
 - RPG Player Skills attributes and Skills and Powers nodes stack: both use vanilla attribute
   modifiers. Ability damage also grows with your RPG level.
 - Default keys don't overlap: RPG Player Skills uses **K**, Skills and Powers uses **I** and
-  **R / Z / B / H**. The Skills and Powers ability bar sits right of the hotbar, clear of the RPG HUD.
+  **R / Z / B / H** (extra slots start without a key). The Skills and Powers ability bar sits right of the hotbar, clear of the RPG HUD.
 
 ## Modes
 

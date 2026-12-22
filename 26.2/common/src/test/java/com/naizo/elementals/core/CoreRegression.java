@@ -24,6 +24,9 @@ public final class CoreRegression {
         buildCodes(tree);
         profile();
         config();
+        seeds(tree);
+        abilitySlots(tree);
+        hudLayout();
         System.out.println("CoreRegression: " + checks + " checks, " + failures + " failures, " + tree.size() + " nodes");
         if (failures > 0) {
             System.exit(1);
@@ -231,7 +234,7 @@ public final class CoreRegression {
         profile.timers.put("undying_grove", 99L);
         PowerProfile copy = PowerProfile.fromJson(profile.toJsonString());
         check(copy.origin.equals("pyromancy") && copy.level == 7 && copy.allocated.contains("pyro.start"), "profile round trip");
-        check(copy.slots[0].equals("ember_bolt") && copy.slots[3].isEmpty() && copy.cooldownReady("ember_bolt") == 1234L, "slots and cooldowns persist");
+        check(copy.slots[0].equals("ember_bolt") && copy.slots[3].isEmpty() && copy.slots.length == PowerProfile.MAX_SLOTS && copy.cooldownReady("ember_bolt") == 1234L, "slots and cooldowns persist");
         check(PowerProfile.fromJson("").level == 0, "empty profile");
     }
 
@@ -247,5 +250,100 @@ public final class CoreRegression {
             String text = def.describe(def.defaults);
             check(!text.contains("{"), def.id + " description fills every placeholder: " + text);
         }
+    }
+
+    /** Seed, refund, seed again used to add a skill point every time (Roklum). */
+    static void seeds(SkillTree tree) {
+        PowersConfig config = new PowersConfig();
+        PowerProfile profile = new PowerProfile();
+        check(Progression.grantOrigin(config, tree, profile, School.PYROMANCY, false), "a seed gives the origin");
+        check(profile.allocated.equals(Set.of("pyro.start")) && profile.origin.equals("pyromancy"), "the origin node is allocated");
+        check(Progression.availablePoints(config, tree, profile, false) == 2, "the first origin is free");
+        check(!Progression.grantOrigin(config, tree, profile, School.TIDECALLING, false), "a second seed does nothing while a path is chosen");
+        for (int i = 0; i < 5; i++) {
+            profile.allocated.clear();
+            profile = PowerProfile.fromJson(profile.toJsonString());
+            check(Progression.earnedPoints(config, profile, false) == 3, "refunding keeps the points a player has");
+            check(Progression.grantOrigin(config, tree, profile, i % 2 == 0 ? School.TIDECALLING : School.PYROMANCY, false), "a later seed still works");
+            check(Progression.earnedPoints(config, profile, false) == 3 && Progression.availablePoints(config, tree, profile, false) == 2,
+                    "a later seed gives no extra point");
+        }
+        PowerProfile broke = new PowerProfile();
+        broke.originPointGranted = true;
+        broke.bonusPoints = -2;
+        check(!Progression.grantOrigin(config, tree, broke, School.PYROMANCY, false) && broke.allocated.isEmpty(), "a later seed needs an unspent point");
+
+        // Saves from 2.1.0 and older have no flag.
+        PowerProfile seeded = PowerProfile.fromJson("{\"format\":2,\"origin\":\"pyromancy\",\"bonus_points\":9,\"allocated\":[\"pyro.start\"],\"slots\":[\"\",\"\",\"\",\"\"],\"migrated\":true}");
+        check(seeded.originPointGranted && seeded.bonusPoints == 9 && seeded.allocated.contains("pyro.start"), "old saves keep points and nodes, and count as paid");
+        seeded.allocated.clear();
+        Progression.grantOrigin(config, tree, seeded, School.PYROMANCY, false);
+        check(seeded.bonusPoints == 9, "old saves can't repeat the trick");
+        PowerProfile bought = PowerProfile.fromJson("{\"format\":2,\"origin\":\"pyromancy\",\"bonus_points\":0,\"allocated\":[\"pyro.start\"]}");
+        check(!bought.originPointGranted, "a player who never got a free point can still have it once");
+    }
+
+    static void abilitySlots(SkillTree tree) {
+        PowersConfig config = new PowersConfig();
+        check(config.abilitySlots == 6, "six slots by default");
+        config.abilitySlots = 8;
+        check(PowersConfig.fromClientJson(config.toClientJson()).abilitySlots == 8, "the client learns the slot count");
+        com.google.gson.JsonObject old = config.toClientJson();
+        old.remove("ability_slots");
+        check(PowersConfig.fromClientJson(old).abilitySlots == 4, "servers before 2.2.0 have four slots");
+        old.addProperty("ability_slots", 99);
+        check(PowersConfig.fromClientJson(old).abilitySlots == PowerProfile.MAX_SLOTS, "slot count is capped");
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("slots").resolve("remnants").resolve("skills_and_powers");
+            java.nio.file.Files.createDirectories(dir);
+            java.nio.file.Path file = dir.resolve("general.json");
+            java.nio.file.Files.writeString(file, "{\"combat\":{\"global_cooldown_ticks\":9}}");
+            List<String> warnings = new ArrayList<>();
+            PowersConfig loaded = PowersConfig.load(dir, warnings::add);
+            check(loaded.abilitySlots == 6 && loaded.globalCooldownTicks == 9 && warnings.isEmpty(), "existing configs gain the new option and keep theirs");
+            check(java.nio.file.Files.readString(file).contains("\"ability_slots\": 6"), "the new option is written to general.json");
+            java.nio.file.Files.writeString(file, "{\"combat\":{\"ability_slots\":20}}");
+            check(PowersConfig.load(dir, warnings::add).abilitySlots == 8 && warnings.size() == 1, "too many slots warns and uses the most allowed");
+        } catch (java.io.IOException ex) {
+            check(false, "config files: " + ex);
+        }
+
+        // A 2.1.0 save with four full slots and six unlocked abilities.
+        Set<String> unlocked = new LinkedHashSet<>(List.of("ember_bolt", "explosive_orb", "ember_shield", "inferno_wave", "meteor", "frost_lance"));
+        PowerProfile profile = PowerProfile.fromJson("{\"slots\":[\"meteor\",\"ember_bolt\",\"explosive_orb\",\"ember_shield\"]}");
+        profile.fixSlots(unlocked, 6);
+        check(List.of(profile.slots).equals(List.of("meteor", "ember_bolt", "explosive_orb", "ember_shield", "inferno_wave", "frost_lance", "", "")),
+                "old slots stay put and the new ones fill: " + List.of(profile.slots));
+        check(List.of(PowerProfile.fromJson(profile.toJsonString()).slots).equals(List.of(profile.slots)), "all slots are saved");
+        profile.fixSlots(unlocked, 4);
+        check(List.of(profile.slots).equals(List.of("meteor", "ember_bolt", "explosive_orb", "ember_shield", "", "", "", "")), "fewer slots empties the extra ones");
+        unlocked.remove("ember_bolt");
+        profile.fixSlots(unlocked, 4);
+        check(profile.slots[0].equals("meteor") && profile.slots[1].equals("inferno_wave"), "a refunded ability leaves its slot and the next one takes it");
+    }
+
+    static void hudLayout() {
+        for (int width : new int[]{320, 378, 427, 480, 640, 960}) {
+            for (boolean offhand : new boolean[]{false, true}) {
+                for (int shown = 1; shown <= PowerProfile.MAX_SLOTS; shown++) {
+                    HudLayout layout = HudLayout.of(width, 240, shown, offhand);
+                    boolean inside = true;
+                    for (int i = 0; i < shown; i++) {
+                        inside &= layout.slotX(i) >= 0 && layout.slotX(i) + HudLayout.SIZE <= width && layout.slotY(i) + HudLayout.SIZE <= 240;
+                        boolean overHotbar = layout.slotX(i) < width / 2f + 91 && layout.slotY(i) + HudLayout.SIZE > 240 - 22;
+                        inside &= !overHotbar;
+                    }
+                    check(inside, shown + " slots stay on screen and off the hotbar at width " + width + (offhand ? " with offhand" : ""));
+                }
+            }
+        }
+        HudLayout four = HudLayout.of(427, 240, 4, false);
+        check(four.rows() == 1 && four.x() == 427 / 2f + 99 && four.y() == 218, "four slots sit where they always did");
+        check(HudLayout.of(427, 240, 6, false).rows() == 2, "six slots use two rows on a narrow screen");
+        check(HudLayout.of(640, 360, 6, false).rows() == 1, "six slots use one row when there is room");
+        String[] slots = {"a", "b", "c", "d", "", "", "", ""};
+        check(HudLayout.shown(slots, 6) == 4, "unused extra slots stay hidden");
+        slots[5] = "f";
+        check(HudLayout.shown(slots, 6) == 6 && HudLayout.shown(slots, 2) == 2, "slots show up to the last one in use");
     }
 }

@@ -30,6 +30,33 @@ public final class Progression {
         return earnedPoints(config, profile, rasActive) - spentPoints(tree, profile);
     }
 
+    /**
+     * Allocates the start node of a school when nothing is allocated yet. The first time, the node is paid for
+     * with a bonus point. After that it costs a normal unspent point, so refunding the origin and eating another
+     * seed gives nothing extra.
+     */
+    public static boolean grantOrigin(PowersConfig config, SkillTree tree, PowerProfile profile, School school, boolean rasActive) {
+        if (!profile.allocated.isEmpty()) {
+            return false;
+        }
+        for (SkillNode start : tree.starts()) {
+            if (start.school != school) {
+                continue;
+            }
+            int cost = Math.max(0, start.cost);
+            if (!profile.originPointGranted) {
+                profile.originPointGranted = true;
+                profile.bonusPoints += cost;
+            } else if (availablePoints(config, tree, profile, rasActive) < cost) {
+                return false;
+            }
+            profile.allocated.add(start.id);
+            profile.origin = school.id;
+            return true;
+        }
+        return false;
+    }
+
     /** Adds experience and returns the number of levels gained. */
     public static int addXp(PowersConfig config, PowerProfile profile, double amount) {
         if (amount <= 0 || profile.level >= config.maxLevel) {

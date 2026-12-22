@@ -41,7 +41,7 @@ public final class AbilityRunner {
 
     public static void cast(ServerPlayer player, int slot) {
         PowerProfile profile = PowerManager.profile(player);
-        if (slot < 0 || slot >= PowerProfile.SLOTS) {
+        if (slot < 0 || slot >= PowerManager.CONFIG.abilitySlots) {
             return;
         }
         String id = profile.slots[slot];

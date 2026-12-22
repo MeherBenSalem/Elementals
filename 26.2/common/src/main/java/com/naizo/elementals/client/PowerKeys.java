@@ -2,6 +2,7 @@ package com.naizo.elementals.client;
 
 import com.naizo.elementals.Elementals;
 import com.naizo.elementals.compat.Compat;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -19,6 +20,11 @@ public final class PowerKeys {
             new KeyMapping("key.elementals.cast_2", GLFW.GLFW_KEY_Z, CATEGORY),
             new KeyMapping("key.elementals.cast_3", GLFW.GLFW_KEY_B, CATEGORY),
             new KeyMapping("key.elementals.cast_4", GLFW.GLFW_KEY_H, CATEGORY),
+            // Slots 5 to 8 start without a key: every free key is some popular mod's default.
+            new KeyMapping("key.elementals.cast_5", InputConstants.UNKNOWN.getValue(), CATEGORY),
+            new KeyMapping("key.elementals.cast_6", InputConstants.UNKNOWN.getValue(), CATEGORY),
+            new KeyMapping("key.elementals.cast_7", InputConstants.UNKNOWN.getValue(), CATEGORY),
+            new KeyMapping("key.elementals.cast_8", InputConstants.UNKNOWN.getValue(), CATEGORY),
     };
 
     private PowerKeys() {
@@ -31,8 +37,9 @@ public final class PowerKeys {
         return keys;
     }
 
+    /** The key that casts a slot, or an empty string when none is set. */
     public static String castKey(int slot) {
-        return CAST[slot].getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+        return CAST[slot].isUnbound() ? "" : CAST[slot].getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
     }
 
     public static String treeKey() {

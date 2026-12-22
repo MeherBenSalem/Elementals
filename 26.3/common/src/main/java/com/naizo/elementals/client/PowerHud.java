@@ -2,6 +2,7 @@ package com.naizo.elementals.client;
 
 import com.naizo.elementals.core.AbilityCatalog;
 import com.naizo.elementals.core.AbilityDef;
+import com.naizo.elementals.core.HudLayout;
 import com.naizo.elementals.core.Keystone;
 import com.naizo.elementals.core.PowerProfile;
 import com.naizo.elementals.core.Progression;
@@ -30,31 +31,30 @@ public final class PowerHud {
         }
         int w = c.width();
         int h = c.height();
-        float size = 20;
-        float gap = 2;
-        float total = PowerProfile.SLOTS * size + (PowerProfile.SLOTS - 1) * gap;
-        float x0 = w / 2f + 91 + 8 + (offhandRight ? 29 : 0);
-        float y0 = h - 22;
-        if (x0 + total > w - 4) {
-            x0 = w / 2f - total / 2f;
-            y0 = h - 22 - 44;
-        }
+        int shown = HudLayout.shown(profile.slots, ClientPowers.config.abilitySlots);
+        HudLayout layout = HudLayout.of(w, h, shown, offhandRight);
+        float size = HudLayout.SIZE;
+        float total = layout.width();
+        float x0 = layout.x();
+        float y0 = layout.y();
         if (any) {
             boolean bloodPact = ClientPowers.sheet.has(Keystone.BLOOD_PACT);
-            for (int i = 0; i < PowerProfile.SLOTS; i++) {
-                float x = x0 + i * (size + gap);
+            for (int i = 0; i < shown; i++) {
+                float x = layout.slotX(i);
+                float y = layout.slotY(i);
                 String id = profile.slots[i];
                 AbilityDef def = AbilityCatalog.get(id);
-                c.fill(x, y0, x + size, y0 + size, 0xB0101320);
-                c.rect(x, y0, x + size, y0 + size, def == null ? 0x803A3F55 : Canvas.alpha(def.school.color, 0.9f));
+                c.fill(x, y, x + size, y + size, 0xB0101320);
+                c.rect(x, y, x + size, y + size, def == null ? 0x803A3F55 : Canvas.alpha(def.school.color, 0.9f));
                 if (def == null) {
                     continue;
                 }
-                c.item(def.icon, x + 2, y0 + 2, 16);
+                c.item(def.icon, x + 2, y + 2, 16);
             }
             c.raise();
-            for (int i = 0; i < PowerProfile.SLOTS; i++) {
-                float x = x0 + i * (size + gap);
+            for (int i = 0; i < shown; i++) {
+                float x = layout.slotX(i);
+                float y = layout.slotY(i);
                 AbilityDef def = AbilityCatalog.get(profile.slots[i]);
                 String key = castKey.apply(i);
                 if (def != null) {
@@ -64,14 +64,14 @@ public final class PowerHud {
                     double remaining = ready - (gameTime + partialTick);
                     if (remaining > 0) {
                         float fraction = (float) Math.min(1, remaining / Math.max(1, cooldownTicks));
-                        c.fill(x + 1, y0 + 1 + (size - 2) * (1 - fraction), x + size - 1, y0 + size - 1, 0xB0000000);
+                        c.fill(x + 1, y + 1 + (size - 2) * (1 - fraction), x + size - 1, y + size - 1, 0xB0000000);
                         String seconds = remaining >= 200 ? String.valueOf((int) Math.ceil(remaining / 20)) : String.format(java.util.Locale.ROOT, "%.1f", remaining / 20);
-                        c.centered(seconds, x + size / 2f, y0 + 7, 0.7f, 0xFFFFFFFF, true);
+                        c.centered(seconds, x + size / 2f, y + 7, 0.7f, 0xFFFFFFFF, true);
                     } else if (!bloodPact && ClientPowers.essence < ClientPowers.config.param(def.id, "cost")) {
-                        c.fill(x + 1, y0 + 1, x + size - 1, y0 + size - 1, 0x80103060);
+                        c.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0x80103060);
                     }
                 }
-                c.text(key, x + 1, y0 + size - 6, 0.55f, 0xFFD8D4C8, true);
+                c.text(key.isEmpty() ? "?" : key, x + 1, y + size - 6, 0.55f, key.isEmpty() ? Canvas.alpha(GOLD, 1) : 0xFFD8D4C8, true);
             }
         }
         // Essence and Power XP above the ability bar.

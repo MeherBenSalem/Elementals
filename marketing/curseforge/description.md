@@ -4,7 +4,7 @@
 
 ## A skill tree you can get lost in
 
-**Remnants | Skills and Powers** gives every player a 522-node passive skill tree in six schools of magic, 30 castable abilities and 12 keystones that bend the rules. Plan a path before you spend a point, share your build as a one-line code, then cast from a hotbar of four powers. It works on its own, and links up with **[Remnants | RPG Player Skills](https://modrinth.com/mod/remnants-rpg-stats-skills-progression)** when both are installed.
+**Remnants | Skills and Powers** gives every player a 522-node passive skill tree in six schools of magic, 30 castable abilities and 12 keystones that bend the rules. Plan a path before you spend a point, share your build as a one-line code, then cast from a bar of up to eight powers. It works on its own, and links up with **[Remnants | RPG Player Skills](https://modrinth.com/mod/remnants-rpg-stats-skills-progression)** when both are installed.
 
 **2.0 "The Remnant Constellation"** is a full rework of *Elementals*. Same mod id, so 1.x worlds and players carry over.
 
@@ -45,7 +45,7 @@ Ultimates (in bold) sit behind each school's Mastery notable and cost 2 points.
 
 ![Casting Tempest, Chain Lightning, Meteor and Inferno Wave](https://raw.githubusercontent.com/MeherBenSalem/Elementals/main/marketing/images/gifs/casting.gif)
 
-- **Four cast slots** on **R, Z, B and H** (rebindable). New abilities fill empty slots on their own. To choose, click a slot in the tree screen or hover an ability node and press 1 to 4.
+- **Six cast slots**, and servers can set 1 to 8. The first four are on **R, Z, B and H** (rebindable); pick your own keys for the rest. New abilities fill empty slots on their own. To choose, click a slot in the tree screen or hover an ability node and press its slot number.
 - Abilities cost **Essence**, which refills over time. Your tree raises their damage, crit chance, area, duration and Essence, and lowers their cooldowns.
 - Projectiles, beams, zones, dashes, heals, shields and summons from the sky, all drawn with vanilla particles: **no resource pack** and nothing extra for clients to download.
 - **Safe by default:** abilities never break blocks, never hit teammates or your pets, and leave other players alone unless the server turns PvP on.

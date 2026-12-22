@@ -41,7 +41,7 @@ public class ElementSeedItem extends Item {
                 Compat.playSound(level, player.getX(), player.getY(), player.getZ(), "minecraft:block.beacon.power_select", 1f, 1.2f);
                 PowerManager.noticeKey(player, "origin", "message.elementals.origin_awakened", school.labelRef());
             } else {
-                PowerManager.deny(player, "message.elementals.origin_taken");
+                PowerManager.denySeed(player);
             }
         }
         return result;

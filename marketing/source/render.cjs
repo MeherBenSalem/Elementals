@@ -164,7 +164,7 @@ const assets = {
 
   'card-abilities': () => card({
     kicker: '30 abilities', title: 'Spells that<br>land hard',
-    points: ['Five per school, each with an ultimate', 'Four cast slots on R, Z, B and H', 'Essence, cooldowns and crits that scale with your tree',
+    points: ['Five per school, each with an ultimate', 'Six cast slots, the first four on R, Z, B and H', 'Essence, cooldowns and crits that scale with your tree',
       'Never breaks blocks. Respects teams. PvP off by default', 'Every number tunable in abilities.json'],
     art: grid([['meteor.jpg', 'Meteor', 'Pyromancy ultimate', school.pyromancy], ['tempest.jpg', 'Tempest', 'Stormcalling ultimate', school.storm],
       ['maelstrom.jpg', 'Maelstrom', 'Tidecalling ultimate', school.tide], ['verdant-rebirth.jpg', 'Verdant Rebirth', 'Verdance ultimate', school.verdance]]),

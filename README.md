@@ -26,7 +26,8 @@ Fabric builds need Fabric API. Nothing else is required.
 - **The Remnant Constellation:** 522 nodes in six schools (Pyromancy, Stormcalling, Umbral,
   Tidecalling, Earthshaping, Verdance) around a shared ring, with notable wheels, hybrid bridges
   between neighbouring schools, mastery notables and two-point ultimates.
-- **30 abilities**, five per school, on four cast slots (default keys **R / Z / B / H**).
+- **30 abilities**, five per school, on six cast slots (servers can set 1 to 8). The first four are on **R / Z / B / H**; pick your own
+  keys for the rest.
 - **12 keystones** that bend the rules: Glass Cannon, Blood Pact, Eternal Tide, Undying Grove and more.
 - **A tree screen built for planning:** path preview with point cost, staged changes with Apply and
   Undo, plan mode, search with fly-to, minimap, current → after stat summary, and build codes you

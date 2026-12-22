@@ -46,6 +46,7 @@ public final class TreeView {
 
         boolean control();
 
+        /** The key that casts a slot, or an empty string when none is set. */
         String castKey(int slot);
 
         void close();
@@ -683,7 +684,7 @@ public final class TreeView {
             case KEY_EQUAL, KEY_KP_ADD -> mouseScrolled(w / 2.0, h / 2.0, 1);
             case KEY_MINUS, KEY_KP_SUB -> mouseScrolled(w / 2.0, h / 2.0, -1);
             default -> {
-                if (key >= KEY_1 && key < KEY_1 + PowerProfile.SLOTS && hovered != null) {
+                if (key >= KEY_1 && key < KEY_1 + slotCount() && hovered != null) {
                     SkillNode node = tree().get(hovered);
                     if (node != null && node.ability != null && ClientPowers.sheet.abilities.contains(node.ability)) {
                         assign(key - KEY_1, node.ability);
@@ -749,8 +750,16 @@ public final class TreeView {
             drawNodeTooltip(c, hover, mouseX, mouseY);
         } else {
             for (Button b : buttons) {
-                if (b.contains(mouseX, mouseY) && b.tooltip() != null && !b.tooltip().startsWith("slot:")) {
+                if (!b.contains(mouseX, mouseY) || b.tooltip() == null) {
+                    continue;
+                }
+                if (!b.tooltip().startsWith("slot:")) {
                     drawTextTooltip(c, List.of(new Line(b.tooltip(), TEXT, 1f)), mouseX, mouseY);
+                } else if (pickerSlot < 0) {
+                    int slot = Integer.parseInt(b.tooltip().substring(5));
+                    if (host.castKey(slot).isEmpty()) {
+                        drawTextTooltip(c, List.of(new Line(tr("slot_unbound", "Slot %s has no key yet. Set one in Options > Controls > Key Binds.", slot + 1), TEXT, 1f)), mouseX, mouseY);
+                    }
                 }
             }
         }
@@ -800,7 +809,11 @@ public final class TreeView {
     }
 
     private float loadoutWidth() {
-        return PowerProfile.SLOTS * slotSize + (PowerProfile.SLOTS - 1) * slotGap;
+        return slotCount() * slotSize + (slotCount() - 1) * slotGap;
+    }
+
+    private static int slotCount() {
+        return ClientPowers.config.abilitySlots;
     }
 
     private float buttonsX() {
@@ -1095,7 +1108,7 @@ public final class TreeView {
 
     private void drawLoadout(Canvas c, int mouseX, int mouseY) {
         PowerProfile profile = ClientPowers.profile;
-        int slots = PowerProfile.SLOTS;
+        int slots = slotCount();
         float size = slotSize;
         float gap = slotGap;
         float total = loadoutWidth();
@@ -1113,8 +1126,9 @@ public final class TreeView {
             if (def != null) {
                 c.item(def.icon, x + (size - 16) / 2f, y0 + (size - 16) / 2f, 16);
             }
-            String key = host.castKey(i);
-            c.text(key, x + size - c.textWidth(key) * 0.6f - 1, y0 + size + 2, 0.6f, DIM, false);
+            boolean bound = !host.castKey(i).isEmpty();
+            String key = bound ? host.castKey(i) : "?";
+            c.text(key, x + size - c.textWidth(key) * 0.6f - 1, y0 + size + 2, 0.6f, bound ? DIM : Canvas.alpha(GOLD, 1), false);
             final int slot = i;
             buttons.add(new Button(x, y0, x + size, y0 + size, () -> pickerSlot = pickerSlot == slot ? -1 : slot, "slot:" + i));
         }
@@ -1428,7 +1442,7 @@ public final class TreeView {
         }
         State state = state(node);
         String hint = switch (state) {
-            case ALLOCATED -> ability != null ? tr("state.allocated_ability", "Allocated. Press 1-%s to put it on a slot. Right-click to refund.", PowerProfile.SLOTS)
+            case ALLOCATED -> ability != null ? tr("state.allocated_ability", "Allocated. Press 1-%s to put it on a slot. Right-click to refund.", slotCount())
                     : tr("state.allocated", "Allocated. Right-click to refund.");
             case PENDING -> tr("state.pending", "Staged. Click again to unstage.");
             case REFUND -> tr("state.refund", "Marked for refund. Click to keep it.");

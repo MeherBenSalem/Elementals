@@ -26,6 +26,7 @@ online player is resynced, including the tree and ability numbers shown in toolt
 | | `abilities_hurt_tamed_animals` | false | Whether abilities can hit your own pets |
 | | `max_cooldown_reduction_percent` | 50 | Cap on Cooldown Reduction |
 | | `global_cooldown_ticks` | 6 | Minimum time between any two casts |
+| | `ability_slots` | 6 | Cast slots each player can use, 1 to 8. Lowering it empties the extra slots; the abilities stay unlocked |
 | tree | `use_custom_tree` | false | Load `skill_tree.json` instead of the built-in tree |
 | items | `remnant_tome_skill_points` | 1 | Points per Remnant Tome |
 | | `remnant_tome_max_uses` | 20 | Tomes each player can read |

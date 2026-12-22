@@ -12,7 +12,10 @@ import java.util.Set;
 
 /** Everything Remnants stores about one player. Serialized as JSON. */
 public final class PowerProfile {
-    public static final int SLOTS = 4;
+    /** Slots every profile stores. How many of them a player can use is PowersConfig.abilitySlots. */
+    public static final int MAX_SLOTS = 8;
+    /** Slots on servers that don't send a number (before 2.2.0). */
+    public static final int LEGACY_SLOTS = 4;
     public static final int FORMAT = 2;
 
     public String origin = "";
@@ -25,7 +28,7 @@ public final class PowerProfile {
     /** Last RPG Player Skills level seen on the server, sent to the client for display. */
     public int rasLevel;
     public final Set<String> allocated = new LinkedHashSet<>();
-    public final String[] slots = new String[SLOTS];
+    public final String[] slots = new String[MAX_SLOTS];
     /** Ability id to the game time at which it is ready again. */
     public final Map<String, Long> cooldowns = new HashMap<>();
     /** Named timers for buffs and keystones, as game times. */
@@ -33,9 +36,11 @@ public final class PowerProfile {
     public double essence = -1;
     public int castCount;
     public boolean migrated;
+    /** True once a seed, a command or the 1.x migration has paid for an origin node. It is never paid for twice. */
+    public boolean originPointGranted;
 
     public PowerProfile() {
-        for (int i = 0; i < SLOTS; i++) {
+        for (int i = 0; i < MAX_SLOTS; i++) {
             slots[i] = "";
         }
     }
@@ -57,12 +62,32 @@ public final class PowerProfile {
     }
 
     public int slotOf(String ability) {
-        for (int i = 0; i < SLOTS; i++) {
+        for (int i = 0; i < MAX_SLOTS; i++) {
             if (ability.equals(slots[i])) {
                 return i;
             }
         }
         return -1;
+    }
+
+    /** Empties slots that are out of range or hold a locked ability, then puts new abilities into free slots. */
+    public void fixSlots(Set<String> unlocked, int usable) {
+        for (int i = 0; i < MAX_SLOTS; i++) {
+            if (i >= usable || !unlocked.contains(slots[i])) {
+                slots[i] = "";
+            }
+        }
+        for (String ability : unlocked) {
+            if (slotOf(ability) >= 0) {
+                continue;
+            }
+            for (int i = 0; i < Math.min(usable, MAX_SLOTS); i++) {
+                if (slots[i].isEmpty()) {
+                    slots[i] = ability;
+                    break;
+                }
+            }
+        }
     }
 
     public JsonObject toJson(boolean forClient) {
@@ -92,6 +117,7 @@ public final class PowerProfile {
         o.addProperty("essence", essence);
         o.addProperty("cast_count", castCount);
         o.addProperty("migrated", migrated);
+        o.addProperty("origin_point_granted", originPointGranted);
         return o;
     }
 
@@ -122,12 +148,12 @@ public final class PowerProfile {
                 allocated.add(e.getAsString());
             }
         }
-        for (int i = 0; i < SLOTS; i++) {
+        for (int i = 0; i < MAX_SLOTS; i++) {
             slots[i] = "";
         }
         if (o.has("slots")) {
             JsonArray array = o.getAsJsonArray("slots");
-            for (int i = 0; i < Math.min(SLOTS, array.size()); i++) {
+            for (int i = 0; i < Math.min(MAX_SLOTS, array.size()); i++) {
                 slots[i] = array.get(i).getAsString();
             }
         }
@@ -142,6 +168,9 @@ public final class PowerProfile {
         essence = num(o, "essence", -1);
         castCount = (int) num(o, "cast_count", 0);
         migrated = o.has("migrated") && o.get("migrated").getAsBoolean();
+        // Saves from before 2.2.0 have no flag. The free origin point went into bonus_points, so a player
+        // with none never had it; anyone else keeps every point they have but gets no further free one.
+        originPointGranted = o.has("origin_point_granted") ? o.get("origin_point_granted").getAsBoolean() : bonusPoints != 0;
     }
 
     public void copyFrom(PowerProfile other) {
