@@ -164,6 +164,19 @@ def play(s, save, general, logs):
     want = ['ember_bolt', 'inferno_wave', 'meteor', 'frost_lance', 'ember_shield', 'tidebinder', '', '']
     check('six abilities fill six slots', profile()['slots'] == want, profile()['slots'])
 
+    # A vanilla key first: when that one doesn't land either, the test window has no keyboard focus.
+    def hotbar():
+        return s.cmd(f'data get entity {PLAYER} SelectedItemSlot').strip()[-1:]
+
+    for _ in range(5):
+        s.key('4')
+        s.wait(0.6)
+        if hotbar() == '3':
+            break
+        s.click(1)  # Clicking the window gives it the keyboard.
+        s.wait(0.6)
+    check('the window takes vanilla keys', hotbar() == '3', hotbar())
+
     s.cmd(f'powers cooldowns {PLAYER}')
     before = profile()['cast_count']
     s.key('y')
@@ -175,6 +188,7 @@ def play(s, save, general, logs):
     shot(s, logs, 'hud-six-slots')
     s.key('i')
     s.wait(2)
+    s.move(700, 300)
     shot(s, logs, 'tree-six-slots')
     s.key('Escape')
     s.wait(1)
